@@ -1,0 +1,11 @@
+{
+  "name": "ollies-artisan",
+  "version": "1.0.0",
+  "description": "Ollies Artisan Baking Co. website",
+  "scripts": {
+    "dev": "live-server --port=3000 --open=. --watch=index.html,menu.html,about.html,contact.html,styles.css,site.js,contact.js,images"
+  },
+  "devDependencies": {
+    "live-server": "^1.2.2"
+  }
+}
