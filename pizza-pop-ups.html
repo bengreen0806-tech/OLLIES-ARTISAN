@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pizza Pop-Ups | Ollie’s Artisan Baking Co.</title>
+<meta name="description" content="Wood-fired pizza made on-site with our mobile oven. 100% sourdough dough, naturally leavened over 72 hours. Book Ollie's for your backyard party, wedding or company event.">
+<link rel="icon" href="images/logo.jpg">
+<link rel="stylesheet" href="styles.css">
+<script defer src="site.js"></script>
+<script defer src="form.js"></script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <header class="site-header">
+    <div class="navbar">
+      <div class="nav-left">
+        <button class="menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a class="logo" href="index.html" aria-label="Ollie’s Artisan Baking Co. home"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
+      </div>
+      <nav class="nav-links" aria-label="Main">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="farmers-market.html">Farmers Market</a></li>
+          <li><a href="bread-subscription.html">Bread Subscription</a></li>
+          <li><a href="pizza-pop-ups.html" aria-current="page">Pizza Pop-Ups</a></li>
+          <li><a href="bagels.html">Bagels</a></li>
+          <li><a href="special-events.html">Events &amp; Contact</a></li>
+        </ul>
+      </nav>
+      <a class="btn-pill" href="#book">Book the oven</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="photo-hero" style="--img:url('images/pizza-oven.jpg')">
+      <div class="container">
+        <span class="eyebrow">Pizza Pop-Ups</span>
+        <h1>Pizza oven <em>on wheels.</em></h1>
+        <p class="lead">Delicious wood-fired pizza made fresh on-site with our mobile oven. No fuss: just fire, flavor and good times.</p>
+        <div class="btn-row"><a href="#book" class="btn-primary">Book your pop-up <span aria-hidden="true">&rarr;</span></a></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div class="reveal">
+          <span class="eyebrow">The dough</span>
+          <h2>100% sourdough, <em>72 hours.</em></h2>
+          <p>Our dough is homemade and 100% sourdough, naturally leavened over 72 hours. Cooked in a roaring wood-fired oven, that patience turns into a blistered, flavourful, seriously good crust.</p>
+          <p>Whether it's a backyard get-together, wedding or company event, we'll show up ready to feed your crew with piping-hot, crispy pizza.</p>
+          <ul class="ticks">
+            <li>Wood-fired on-site in our mobile oven</li>
+            <li>Homemade dough, 100% sourdough</li>
+            <li>Weddings, backyard parties and company events</li>
+          </ul>
+        </div>
+        <img class="reveal" src="images/pizza-oven.jpg" alt="Ollie's baker sliding a pizza into the wood-fired oven" loading="lazy">
+      </div>
+    </section>
+
+    <section class="section section-deep">
+      <div class="container">
+        <div class="sec-head center reveal">
+          <h2>How to book <em>the oven</em></h2>
+        </div>
+        <div class="cards">
+          <article class="card reveal"><div class="n">1</div><h3>Tell us the plan</h3><p>Send the date of your event, how many people, and what kind of pizza you'd like served.</p></article>
+          <article class="card reveal"><div class="n">2</div><h3>We confirm the details</h3><p>We'll get back to you to lock in the date and talk through the menu.</p></article>
+          <article class="card reveal"><div class="n">3</div><h3>We bring the fire</h3><p>Ollie's arrives with the oven, the dough and everything needed to feed your crowd.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="book">
+      <div class="container form-layout">
+        <div class="reveal">
+          <h2>Contact us for your next <em>pizza pop-up</em></h2>
+          <p class="lead">Reach out and let us know the date of your event, how many people, and what kind of pizza you would like served.</p>
+          <div class="contact-list">
+            <div><b>Call</b><a href="tel:+17073211778">(707) 321-1778</a></div>
+            <div><b>Email</b><a href="mailto:olliesbread@gmail.com">olliesbread@gmail.com</a></div>
+            <div><b>Public pop-ups</b><a href="index.html#mailing-list">Join the mailing list for dates</a></div>
+          </div>
+        </div>
+        <div class="form-card reveal">
+          <form class="contact-form" data-mailto="Pizza pop-up inquiry">
+            <div class="two">
+              <label>Name<input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
+              <label>Email<input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
+            </div>
+            <div class="two">
+              <label>Event date<input type="date" name="date" data-label="Event date"></label>
+              <label>Number of guests<input type="number" name="guests" data-label="Guests" min="1" max="2000" inputmode="numeric"></label>
+            </div>
+            <label>Phone (optional)<input type="tel" name="phone" data-label="Phone" autocomplete="tel" maxlength="50"></label>
+            <label>What kind of pizza would you like?<textarea name="message" data-label="Pizza and event details" rows="4" maxlength="5000"></textarea></label>
+            <input type="text" name="nickname" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" class="btn-primary">Send inquiry <span aria-hidden="true">&rarr;</span></button>
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <a class="logo" href="index.html"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
+          <p>Freshly baked artisan sourdough, bagels and wood-fired pizza. Napa, California.</p>
+        </div>
+        <div>
+          <h4>Shop</h4>
+          <ul>
+            <li><a href="farmers-market.html">Farmers Market</a></li>
+            <li><a href="bread-subscription.html">Bread Subscription</a></li>
+            <li><a href="bagels.html">Bagels</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Events</h4>
+          <ul>
+            <li><a href="pizza-pop-ups.html">Pizza Pop-Ups</a></li>
+            <li><a href="special-events.html">Special Events</a></li>
+            <li><a href="index.html#mailing-list">Mailing List</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+17073211778">(707) 321-1778</a></li>
+            <li><a href="mailto:olliesbread@gmail.com">olliesbread@gmail.com</a></li>
+            <li>Napa Farmers Market<br>Tue &amp; Sat, 8am&ndash;12pm</li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom"><span>&copy; 2026 Ollie’s Artisan Baking Co. All rights reserved.</span><span>Napa &bull; California</span></div>
+    </div>
+  </footer>
+
+  <dialog id="site-menu" class="menu" aria-label="Menu">
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html"><span>01</span>Home</a></li>
+        <li><a href="farmers-market.html"><span>02</span>Farmers Market</a></li>
+        <li><a href="bread-subscription.html"><span>03</span>Bread Subscription</a></li>
+        <li><a href="pizza-pop-ups.html" aria-current="page"><span>04</span>Pizza Pop-Ups</a></li>
+        <li><a href="bagels.html"><span>05</span>Bagels</a></li>
+        <li><a href="special-events.html"><span>06</span>Events &amp; Contact</a></li>
+      </ul>
+    </nav>
+  </dialog>
+</body>
+</html>

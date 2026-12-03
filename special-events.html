@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Special Events &amp; Contact | Ollie’s Artisan Baking Co.</title>
+<meta name="description" content="Want Ollie's at your next special event? Pizza, bagels, bread and more. Send an inquiry or call (707) 321-1778.">
+<link rel="icon" href="images/logo.jpg">
+<link rel="stylesheet" href="styles.css">
+<script defer src="site.js"></script>
+<script defer src="form.js"></script>
+<noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
+</head>
+<body>
+
+  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <header class="site-header">
+    <div class="navbar">
+      <div class="nav-left">
+        <button class="menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <a class="logo" href="index.html" aria-label="Ollie’s Artisan Baking Co. home"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
+      </div>
+      <nav class="nav-links" aria-label="Main">
+        <ul>
+          <li><a href="index.html">Home</a></li>
+          <li><a href="farmers-market.html">Farmers Market</a></li>
+          <li><a href="bread-subscription.html">Bread Subscription</a></li>
+          <li><a href="pizza-pop-ups.html">Pizza Pop-Ups</a></li>
+          <li><a href="bagels.html">Bagels</a></li>
+          <li><a href="special-events.html" aria-current="page">Events &amp; Contact</a></li>
+        </ul>
+      </nav>
+      <a class="btn-pill" href="#inquiry">Send inquiry</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="photo-hero" style="--img:url('images/loaves-cooling.jpg')">
+      <div class="container">
+        <span class="eyebrow">Special Events</span>
+        <h1>Dough you want to <em>party?!</em></h1>
+        <p class="lead">Pizza, bagels, bread and more! Want Ollie's at your next special event? Reach out and tell us more about it.</p>
+        <div class="btn-row"><a href="#inquiry" class="btn-primary">Start your inquiry <span aria-hidden="true">&rarr;</span></a></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="sec-head center reveal">
+          <h2>What we <em>bring</em></h2>
+          <p class="lead">From weddings to work shindigs and backyard celebrations, we'll bring the hot, cheesy goodness right to you.</p>
+        </div>
+        <div class="tiles">
+          <a class="tile reveal" href="pizza-pop-ups.html" style="--img:url('images/pizza-oven.jpg')"><h3>Wood-fired pizza</h3><p>Our mobile oven, fired up on-site.</p><span class="go">About pop-ups &rarr;</span></a>
+          <a class="tile reveal" href="bagels.html" style="--img:url('images/bagels-tray.jpg')"><h3>Bagels</h3><p>Sourdough New York–style bagels for brunches and breakfasts.</p><span class="go">See bagels &rarr;</span></a>
+          <a class="tile reveal" href="farmers-market.html" style="--img:url('images/walnut-cranberry.jpg')"><h3>Bread &amp; more</h3><p>Organic sourdough loaves, English muffins and treats.</p><span class="go">See what we bake &rarr;</span></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-deep" id="inquiry">
+      <div class="container form-layout">
+        <div class="reveal">
+          <h2>Special event <em>inquiries</em></h2>
+          <p class="lead">Reach out and tell us more about your event. The more detail, the better.</p>
+          <div class="contact-list">
+            <div><b>Call</b><a href="tel:+17073211778">(707) 321-1778</a></div>
+            <div><b>Email</b><a href="mailto:olliesbread@gmail.com">olliesbread@gmail.com</a></div>
+            <div><b>Find us</b>Napa Farmers Market, Tue &amp; Sat, 8am&ndash;12pm</div>
+          </div>
+        </div>
+        <div class="form-card reveal">
+          <form class="contact-form" data-mailto="Special event inquiry">
+            <div class="two">
+              <label>Name<input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
+              <label>Email<input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
+            </div>
+            <div class="two">
+              <label>Event date (optional)<input type="date" name="date" data-label="Event date"></label>
+              <label>Event time (optional)<input type="time" name="time" data-label="Event time"></label>
+            </div>
+            <label>Phone (optional)<input type="tel" name="phone" data-label="Phone" autocomplete="tel" maxlength="50"></label>
+            <label>Tell us about your event<textarea name="message" data-label="Event details" rows="5" maxlength="5000"></textarea></label>
+            <input type="text" name="nickname" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" class="btn-primary">Send inquiry <span aria-hidden="true">&rarr;</span></button>
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <a class="logo" href="index.html"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
+          <p>Freshly baked artisan sourdough, bagels and wood-fired pizza. Napa, California.</p>
+        </div>
+        <div>
+          <h4>Shop</h4>
+          <ul>
+            <li><a href="farmers-market.html">Farmers Market</a></li>
+            <li><a href="bread-subscription.html">Bread Subscription</a></li>
+            <li><a href="bagels.html">Bagels</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Events</h4>
+          <ul>
+            <li><a href="pizza-pop-ups.html">Pizza Pop-Ups</a></li>
+            <li><a href="special-events.html">Special Events</a></li>
+            <li><a href="index.html#mailing-list">Mailing List</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+17073211778">(707) 321-1778</a></li>
+            <li><a href="mailto:olliesbread@gmail.com">olliesbread@gmail.com</a></li>
+            <li>Napa Farmers Market<br>Tue &amp; Sat, 8am&ndash;12pm</li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom"><span>&copy; 2026 Ollie’s Artisan Baking Co. All rights reserved.</span><span>Napa &bull; California</span></div>
+    </div>
+  </footer>
+
+  <dialog id="site-menu" class="menu" aria-label="Menu">
+    <nav aria-label="Main">
+      <ul>
+        <li><a href="index.html"><span>01</span>Home</a></li>
+        <li><a href="farmers-market.html"><span>02</span>Farmers Market</a></li>
+        <li><a href="bread-subscription.html"><span>03</span>Bread Subscription</a></li>
+        <li><a href="pizza-pop-ups.html"><span>04</span>Pizza Pop-Ups</a></li>
+        <li><a href="bagels.html"><span>05</span>Bagels</a></li>
+        <li><a href="special-events.html" aria-current="page"><span>06</span>Events &amp; Contact</a></li>
+      </ul>
+    </nav>
+  </dialog>
+</body>
+</html>

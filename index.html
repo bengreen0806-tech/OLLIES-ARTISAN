@@ -3,127 +3,242 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Ollies Artisan Baking Co. | Sourdough, Pastries &amp; Wood-Fired Pizza</title>
-<meta name="description" content="Ollies Artisan Baking Co. bakes slow-fermented sourdough, hand-laminated pastries and wood-fired pizza from scratch, every day.">
+<title>Ollie’s Artisan Baking Co. | Sourdough, Bagels &amp; Wood-Fired Pizza in Napa</title>
+<meta name="description" content="Freshly baked artisan sourdough, yeasted breads, bagels and wood-fired pizza from Napa, California. Farmers market pre-orders, bread subscriptions, pizza pop-ups and catering.">
+<link rel="icon" href="images/logo.jpg">
 <link rel="stylesheet" href="styles.css">
 <script defer src="site.js"></script>
+<script defer src="form.js"></script>
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
 
-  <div class="page-top">
-    <header class="navbar">
+  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <header class="site-header">
+    <div class="navbar">
       <div class="nav-left">
         <button class="menu-btn" type="button" aria-label="Open menu" aria-haspopup="dialog" aria-controls="site-menu" aria-expanded="false">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <a class="logo" data-home href="index.html" aria-label="Ollies Artisan Baking Co. home">Ollies <span>Artisan</span></a>
+        <a class="logo" data-home href="index.html" aria-label="Ollie’s Artisan Baking Co. home"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
       </div>
-      <a class="btn-pill" href="contact.html">Order &amp; visit</a>
-    </header>
+      <nav class="nav-links" aria-label="Main">
+        <ul>
+          <li><a href="index.html" aria-current="page">Home</a></li>
+          <li><a href="farmers-market.html">Farmers Market</a></li>
+          <li><a href="bread-subscription.html">Bread Subscription</a></li>
+          <li><a href="pizza-pop-ups.html">Pizza Pop-Ups</a></li>
+          <li><a href="bagels.html">Bagels</a></li>
+          <li><a href="special-events.html">Events &amp; Contact</a></li>
+        </ul>
+      </nav>
+      <a class="btn-pill" href="farmers-market.html">Pre-order</a>
+    </div>
+  </header>
 
-    <section class="hero">
+  <main>
+    <section class="photo-hero hero-full" style="--img:url('images/loaves-cooling.jpg')">
       <div class="container">
-        <div class="hero-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V8M12 8c0-3 2-5 4-5 0 3-1 5-4 5zM12 8c0-3-2-5-4-5 0 3 1 5 4 5zM12 14c0-2.5 2-4 4-4 0 2.5-1.500 4-4 4zM12 14c0-2.5-2-4-4-4 0 2.500 1.500 4 4 4zM12 19c0-2 1.500-3 3.500-3 0 2-1.500 3-3.500 3zM12 19c0-2-1.500-3-3.500-3 0 2 1.500 3 3.500 3z"/></svg>
+        <svg class="stamp" viewBox="0 0 200 200" role="img" aria-label="Naturally leavened, organic flours, baked in Napa">
+          <defs><path id="ring" d="M100,100 m-73,0 a73,73 0 1,1 146,0 a73,73 0 1,1 -146,0"/></defs>
+          <circle cx="100" cy="100" r="94" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="100" cy="100" r="88" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 4"/>
+          <text><textPath href="#ring" textLength="450" lengthAdjust="spacing">NATURALLY LEAVENED • ORGANIC FLOURS • BAKED IN NAPA • </textPath></text>
+          <image href="images/logo.jpg" x="52" y="52" width="96" height="96" style="mix-blend-mode:multiply"/>
+        </svg>
+        <span class="eyebrow">Napa, California</span>
+        <h1>Celebrate the <em>moment.</em></h1>
+        <p class="lead">Freshly baked artisan sourdough, yeasted breads, bagels, pizza and more, made with organic flours and a whole lot of patience.</p>
+        <div class="btn-row">
+          <a href="farmers-market.html" class="btn-primary">Pre-order for the market <span aria-hidden="true">&rarr;</span></a>
+          <a href="pizza-pop-ups.html" class="btn-outline">Book a pizza pop-up</a>
         </div>
-        <span class="eyebrow">Baked from scratch, every single day</span>
-        <h1>Slow dough. <em>Real fire.</em> Honest bread.</h1>
-        <p class="lead">Ollies Artisan Baking Co. makes naturally leavened sourdough, hand-laminated pastries and wood-fired pizza using simple ingredients and a lot of patience.</p>
-        <div class="hero-actions">
-          <a href="menu.html" class="btn-primary">See the Menu <span aria-hidden="true">&rarr;</span></a>
-          <a href="contact.html" class="btn-outline">Pre-order &amp; Catering</a>
-        </div>
+        <p class="hand" aria-hidden="true"><svg viewBox="0 0 54 30" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M50 22C34 28 14 24 6 8M6 8l1 11M6 8l10 3"/></svg>baked fresh for every Tuesday &amp; Saturday</p>
       </div>
     </section>
 
     <div class="marquee" aria-hidden="true">
       <div class="marquee-track">
-        <span>Naturally leavened</span><span>Wood-fired pizza</span><span>Small batch</span><span>Hand-laminated</span><span>Locally milled flour</span>
-        <span>Naturally leavened</span><span>Wood-fired pizza</span><span>Small batch</span><span>Hand-laminated</span><span>Locally milled flour</span>
+        <span>Organic flours</span><span>24–36 hour fermentation</span><span>100% sourdough</span><span>Wood-fired pizza</span><span>New York–style bagels</span>
+        <span>Organic flours</span><span>24–36 hour fermentation</span><span>100% sourdough</span><span>Wood-fired pizza</span><span>New York–style bagels</span>
       </div>
     </div>
-  </div>
 
-  <main>
-    <section class="section" id="what-we-bake">
+    <section class="section" id="explore">
       <div class="container">
-        <div class="sec-head reveal">
-          <h2>What we <em>bake</em></h2>
-          <p class="lead">Three things we do obsessively well.</p>
-        </div>
-        <div class="cards">
-          <article class="card reveal">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c0-4 4-7 9-7s9 3 9 7v4H3zM8 11l1.500 2M12 10l1 2.500M16 11l-1 2.500"/></svg>
-            <h3>Sourdough &amp; Breads</h3>
-            <p>Long-fermented loaves with a blistered crust and open, tangy crumb. Country loaf, rye, seeded, baguettes and more.</p>
-          </article>
-          <article class="card reveal">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5c6-3 12-3 18 0L12 21zM9 9h.01M14 8h.01M12 13h.01"/></svg>
-            <h3>Wood-Fired Pizza</h3>
-            <p>72-hour dough, San Marzano tomatoes and fresh mozzarella, cooked in 90 seconds in a roaring oak-fired oven.</p>
-          </article>
-          <article class="card reveal">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15c0-5 3-9 7-9s7 4 7 9M3 18c3 2 15 2 18 0M8 10c1 1 2 1 3 0M13 10c1 1 2 1 3 0"/></svg>
-            <h3>Pastries &amp; Sweets</h3>
-            <p>Butter croissants, morning buns, seasonal tarts and cookies, folded, filled and finished by hand each morning.</p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-deep" id="story">
-      <div class="container split">
-        <div class="art reveal" role="img" aria-label="Illustration of a fresh loaf of bread">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14c0-4 4-7 9-7s9 3 9 7v4H3zM8 11l1.500 2M12 10l1 2.500M16 11l-1 2.500"/></svg>
-        </div>
-        <div class="reveal">
-          <span class="eyebrow">Our story</span>
-          <h2>Started with one <em>starter.</em></h2>
-          <p>Ollies began as a kitchen-counter obsession with sourdough and grew into a neighbourhood bakery with a wood-fired oven at its heart. We still mix, shape and bake by hand, and we still feed the same starter every morning.</p>
-          <a href="about.html" class="btn-primary">Read our story <span aria-hidden="true">&rarr;</span></a>
-        </div>
-      </div>
-    </section>
-
-    <section class="section section-dark" id="promise">
-      <div class="container">
-        <div class="sec-head reveal">
-          <h2>Our <em>promise</em></h2>
-          <p class="lead">No shortcuts, no additives, nothing you can't pronounce.</p>
-        </div>
-        <div class="stats reveal">
-          <div class="stat"><b>72h</b><span>pizza dough ferment</span></div>
-          <div class="stat"><b>4</b><span>ingredients in our country loaf</span></div>
-          <div class="stat"><b>100%</b><span>baked fresh daily</span></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="visit">
-      <div class="container" style="text-align:center">
-        <div class="reveal">
-          <h2>Hungry? <em>Come say hi.</em></h2>
-          <p class="lead">Pre-order loaves, book a pizza night or ask us about catering for your next event.</p>
-          <div class="hero-actions">
-            <a href="contact.html" class="btn-primary">Get in touch <span aria-hidden="true">&rarr;</span></a>
+        <div class="sec-head sec-head-row reveal">
+          <div>
+            <h2>Find your <em>fix</em></h2>
+            <p class="lead">Everything we bake, and every way to get it.</p>
           </div>
         </div>
+        <div class="tiles">
+          <a class="tile reveal" href="farmers-market.html" style="--img:url('images/market-loaf.jpg')">
+            <h3>Farmers Market</h3>
+            <p>Pre-order breads, bagels and treats for pick-up at our Napa booth.</p>
+            <span class="go">Browse &amp; pre-order &rarr;</span>
+          </a>
+          <a class="tile reveal" href="bread-subscription.html" style="--img:url('images/sourdough-crumb.jpg')">
+            <h3>Bread Subscription</h3>
+            <p>Fresh sourdough weekly, twice a month or monthly. Skip or cancel anytime.</p>
+            <span class="go">How it works &rarr;</span>
+          </a>
+          <a class="tile reveal" href="pizza-pop-ups.html" style="--img:url('images/pizza-oven.jpg')">
+            <h3>Pizza Pop-Ups</h3>
+            <p>Our wood-fired pizza oven on wheels, at your backyard, wedding or event.</p>
+            <span class="go">Book the oven &rarr;</span>
+          </a>
+          <a class="tile reveal" href="bagels.html" style="--img:url('images/bagel-everything.jpg')">
+            <h3>Sourdough Bagels</h3>
+            <p>Traditional New York–style water bagels, sold by the four-pack.</p>
+            <span class="go">See the bagels &rarr;</span>
+          </a>
+          <a class="tile tile-wide reveal" href="special-events.html" style="--img:url('images/loaves-cooling.jpg')">
+            <h3>Special Events</h3>
+            <p>Pizza, bagels, bread and more for weddings, work shindigs and celebrations.</p>
+            <span class="go">Plan your event &rarr;</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-deep" id="find-us">
+      <div class="container">
+        <div class="sec-head center reveal">
+          <h2>Where to find <em>us</em></h2>
+          <p class="lead">Fresh bread is never far away.</p>
+        </div>
+        <div class="info-strip reveal">
+          <div><span class="k">Farmers Market</span><h3>Napa Farmers Market</h3><p>Tuesdays &amp; Saturdays, 8am&ndash;12pm. Pick up your pre-order at our booth.</p></div>
+          <div><span class="k">Delivery</span><h3>Napa home delivery</h3><p>Fresh loaves and bagels brought to your door through our bread subscription.</p></div>
+          <div><span class="k">Pop-Ups</span><h3>Pizza pop-ups</h3><p>Wood-fired pizza at local venues and private events. Join the mailing list for dates.</p></div>
+          <div><span class="k">Call us</span><h3>(707) 321-1778</h3><p>Outside our delivery zone? Give us a call and we'll see what we can do.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="craft">
+      <div class="container split">
+        <div class="reveal">
+          <span class="eyebrow">Our craft</span>
+          <h2>Slow dough, <em>real flavour.</em></h2>
+          <p>Every loaf is made with organic flours and fermented for 24&ndash;36 hours. Our pizza dough is 100% sourdough, naturally leavened over 72 hours, which means better flavour, better crust and food that sits easier.</p>
+          <ul class="ticks">
+            <li>All organic flours</li>
+            <li>Naturally leavened, no shortcuts</li>
+            <li>Baked fresh and handed to you the same week</li>
+          </ul>
+          <div class="btn-row"><a href="farmers-market.html" class="btn-primary">See what's baking <span aria-hidden="true">&rarr;</span></a></div>
+        </div>
+        <img class="reveal" src="images/sourdough-crumb.jpg" alt="A sliced sourdough loaf showing an open crumb" loading="lazy">
+      </div>
+    </section>
+
+    <section class="section section-dark">
+      <div class="container">
+        <div class="sec-head center reveal">
+          <h2>The <em>numbers</em> that matter</h2>
+        </div>
+        <div class="stats reveal">
+          <div class="stat"><b>72h</b><span>pizza dough fermentation</span></div>
+          <div class="stat"><b>24&ndash;36h</b><span>bread fermentation</span></div>
+          <div class="stat"><b>100%</b><span>organic flours</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="favorites">
+      <div class="container">
+        <div class="sec-head sec-head-row reveal">
+          <div>
+            <h2>Market <em>favorites</em></h2>
+            <p class="lead">A taste of what's on the table most weeks.</p>
+          </div>
+          <a href="farmers-market.html" class="btn-outline">Full pre-order list</a>
+        </div>
+        <div class="products">
+          <article class="product reveal"><img src="images/rustic-loaf.jpg" alt="Rustic Rye loaf" loading="lazy"><div class="body"><div class="row"><h3>Rustic Rye</h3><span class="price">$12.00</span></div><p>Handcrafted with a crispy crust you'll love.</p></div></article>
+          <article class="product reveal"><img src="images/walnut-cranberry.jpg" alt="Walnut and cranberry loaves" loading="lazy"><div class="body"><div class="row"><h3>Walnut &amp; Cranberry</h3><span class="price">$13.00</span></div><p>Toasty walnuts and tart dried cranberries.</p></div></article>
+          <article class="product reveal"><img src="images/bagel-sesame.jpg" alt="A sesame sourdough bagel" loading="lazy"><div class="body"><div class="row"><h3>Sesame Bagel</h3><span class="price">$3.25</span></div><p>Traditional New York–style water bagel.</p></div></article>
+          <article class="product reveal"><img src="images/english-muffins.jpg" alt="Griddled English muffins" loading="lazy"><div class="body"><div class="row"><h3>English Muffins</h3><span class="price">$3.25</span></div><p>Griddled and ready for butter.</p></div></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band" style="--img:url('images/pizza-oven.jpg')">
+      <div class="container reveal">
+        <h2>Dough you want to <em>party?!</em></h2>
+        <p class="lead">Hire Ollie's to cater your next pizza party. From weddings to work shindigs and backyard celebrations, we'll bring the hot, cheesy goodness right to you.</p>
+        <div class="btn-row">
+          <a href="special-events.html" class="btn-light">Plan your event</a>
+          <a href="tel:+17073211778" class="btn-outline" style="color:#fff;border-color:#fff">Call (707) 321-1778</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-deep" id="mailing-list">
+      <div class="container split">
+        <div class="reveal">
+          <h2>Stay in the <em>loop</em></h2>
+          <p>Sign up for our mailing list and we'll keep you updated with the latest and greatest from Ollie's, including our pizza pop-up dates.</p>
+        </div>
+        <form class="reveal" data-mailto="Mailing list signup">
+          <div class="inline-form" style="margin-top:0;max-width:none">
+            <input type="email" name="email" data-label="Email" placeholder="Your email" autocomplete="email" aria-label="Email address" required>
+            <input type="text" name="nickname" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <button type="submit" class="btn-primary">Sign up</button>
+          </div>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
   </main>
 
   <footer>
-    <div class="container">&copy; 2026 Ollies Artisan Baking Co. All rights reserved.</div>
+    <div class="container">
+      <div class="foot-grid">
+        <div>
+          <a class="logo" href="index.html"><img src="images/logo.jpg" alt=""><span>Ollie’s<small>Artisan Baking Co.</small></span></a>
+          <p>Freshly baked artisan sourdough, bagels and wood-fired pizza. Napa, California.</p>
+        </div>
+        <div>
+          <h4>Shop</h4>
+          <ul>
+            <li><a href="farmers-market.html">Farmers Market</a></li>
+            <li><a href="bread-subscription.html">Bread Subscription</a></li>
+            <li><a href="bagels.html">Bagels</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Events</h4>
+          <ul>
+            <li><a href="pizza-pop-ups.html">Pizza Pop-Ups</a></li>
+            <li><a href="special-events.html">Special Events</a></li>
+            <li><a href="index.html#mailing-list">Mailing List</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Contact</h4>
+          <ul>
+            <li><a href="tel:+17073211778">(707) 321-1778</a></li>
+            <li><a href="mailto:olliesbread@gmail.com">olliesbread@gmail.com</a></li>
+            <li>Napa Farmers Market<br>Tue &amp; Sat, 8am&ndash;12pm</li>
+          </ul>
+        </div>
+      </div>
+      <div class="foot-bottom"><span>&copy; 2026 Ollie’s Artisan Baking Co. All rights reserved.</span><span>Napa &bull; California</span></div>
+    </div>
   </footer>
 
   <dialog id="site-menu" class="menu" aria-label="Menu">
     <nav aria-label="Main">
       <ul>
-        <li><a href="index.html#what-we-bake"><span>01</span>What We Bake</a></li>
-        <li><a href="menu.html"><span>02</span>Menu</a></li>
-        <li><a href="about.html"><span>03</span>Our Story</a></li>
-        <li><a href="contact.html"><span>04</span>Order &amp; Visit</a></li>
+        <li><a href="index.html" aria-current="page"><span>01</span>Home</a></li>
+        <li><a href="farmers-market.html"><span>02</span>Farmers Market</a></li>
+        <li><a href="bread-subscription.html"><span>03</span>Bread Subscription</a></li>
+        <li><a href="pizza-pop-ups.html"><span>04</span>Pizza Pop-Ups</a></li>
+        <li><a href="bagels.html"><span>05</span>Bagels</a></li>
+        <li><a href="special-events.html"><span>06</span>Events &amp; Contact</a></li>
       </ul>
     </nav>
   </dialog>
