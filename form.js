@@ -1,23 +1,39 @@
-// No backend yet: forms open the visitor's email app with the message pre-filled.
+// Supabase Edge Function (supabase/functions/submit).
+const WEBHOOK_URL = 'https://ypkavtswovnqmermrkzk.supabase.co/functions/v1/submit';
 const INBOX = 'olliesbread@gmail.com';
 
 document.querySelectorAll('form[data-mailto]').forEach(form => {
   const status = form.querySelector('.form-status');
+  const button = form.querySelector('button[type="submit"]');
 
-  form.addEventListener('submit', e => {
+  form.addEventListener('submit', async e => {
     e.preventDefault();
     if (form.elements.nickname && form.elements.nickname.value) return; // honeypot
 
-    const lines = [];
-    let who = '';
+    const fields = {};
     [...form.elements].forEach(el => {
       if (!el.name || el.name === 'nickname' || el.type === 'submit' || !el.value) return;
-      if (el.name === 'name') who = el.value;
-      lines.push(`${el.dataset.label || el.name}: ${el.value}`);
+      fields[el.name] = el.value;
     });
+    const type = form.dataset.mailto;
 
-    const subject = `${form.dataset.mailto}${who ? ' from ' + who : ''}`;
-    if (status) status.textContent = 'Opening your email app to send your message…';
-    location.href = `mailto:${INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join('\n'))}`;
+    if (button) button.disabled = true;
+    if (status) status.textContent = 'Sending…';
+    try {
+      const res = await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, ...fields })
+      });
+      if (!res.ok) throw new Error(res.status);
+      form.reset();
+      if (status) status.textContent = type === 'Mailing list signup'
+        ? "You're on the list. Thank you!"
+        : "Thanks! We got your inquiry and will be in touch soon.";
+    } catch (err) {
+      if (status) status.textContent = `Something went wrong. Please email us at ${INBOX}.`;
+    } finally {
+      if (button) button.disabled = false;
+    }
   });
 });

@@ -1,0 +1,7 @@
+project_id = "ollies-artisan"
+
+[functions.submit]
+verify_jwt = false
+
+[functions.announce]
+verify_jwt = false
