@@ -5,3 +5,9 @@ verify_jwt = false
 
 [functions.announce]
 verify_jwt = false
+
+[functions.catalog]
+verify_jwt = false
+
+[functions.checkout]
+verify_jwt = false
