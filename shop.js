@@ -25,10 +25,11 @@ function add(id) {
   openCart();
 }
 
-// Next four Tuesday/Saturday pick-up dates, Pacific time.
+// Next four Tuesday/Saturday pick-up dates, Pacific time, starting tomorrow so orders have prep time.
 function pickupDates() {
   const out = [];
   const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
+  d.setDate(d.getDate() + 1);
   while (out.length < 4) {
     if (d.getDay() === 2 || d.getDay() === 6) {
       const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

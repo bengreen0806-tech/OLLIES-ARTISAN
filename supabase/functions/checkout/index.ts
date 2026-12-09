@@ -15,10 +15,10 @@ Deno.serve(async req => {
     if (typeof l.id !== 'string' || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 20) return json({ ok: false }, 400);
   }
 
-  // Pick-up is Tuesday (2) or Saturday (6), today or later (Pacific time).
+  // Pick-up is Tuesday (2) or Saturday (6), tomorrow or later (Pacific time).
   const day = /^\d{4}-\d{2}-\d{2}$/.test(pickup) ? new Date(pickup + 'T12:00:00Z').getUTCDay() : -1;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
-  if (![2, 6].includes(day) || pickup < today) return json({ ok: false, error: 'Invalid pick-up date' }, 400);
+  if (![2, 6].includes(day) || pickup <= today) return json({ ok: false, error: 'Invalid pick-up date' }, 400);
 
   let redirect: string | undefined;
   try { redirect = new URL(String(d.returnUrl)).origin + '/farmers-market.html?order=thanks'; } catch { /* no redirect */ }
