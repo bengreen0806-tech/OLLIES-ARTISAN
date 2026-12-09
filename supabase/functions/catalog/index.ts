@@ -15,8 +15,13 @@ Deno.serve(async req => {
 
     const images = new Map(objects.filter(o => o.type === 'IMAGE').map(o => [o.id, o.image_data?.url]));
     const categories = new Map(objects.filter(o => o.type === 'CATEGORY').map(o => [o.id, o.category_data?.name]));
+    // Only items placed in the shop category (default "Website Shop") are published, so the
+    // rest of the point-of-sale menu never appears on the site.
+    const shopName = (Deno.env.get('SHOP_CATEGORY') ?? 'Website Shop').toLowerCase();
+    const shopIds = new Set([...categories].filter(([, n]) => String(n).toLowerCase() === shopName).map(([id]) => id));
+    const itemCats = (d: any): string[] => (d.categories ?? []).map((c: any) => c.id).concat(d.category_id ? [d.category_id] : []);
     const items = objects.filter(o => o.type === 'ITEM' && !o.is_deleted && !o.item_data?.is_archived
-      && o.item_data?.ecom_visibility !== 'HIDDEN');
+      && itemCats(o.item_data).some(id => shopIds.has(id)));
 
     const variationIds = items.flatMap(i => (i.item_data.variations ?? []).map((v: any) => v.id));
     const stock = new Map<string, number>();
@@ -30,7 +35,7 @@ Deno.serve(async req => {
 
     const out = items.map(i => {
       const d = i.item_data;
-      const catId = d.categories?.[0]?.id ?? d.category_id;
+      const catId = itemCats(d).find(id => !shopIds.has(id));
       return {
         id: i.id,
         name: d.name,
