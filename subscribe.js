@@ -13,7 +13,9 @@ if (form) {
   const perEl = document.getElementById('sub-per');
   const money = c => '$' + (c / 100).toFixed(2);
   const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-  const LABELS = { weekly: 'Weekly', monthly: 'Monthly' };
+  const LABELS = { weekly: 'Weekly', biweekly: 'Every other week', monthly: 'Monthly' };
+  const PER = { weekly: 'week', biweekly: 'two weeks', monthly: 'month' };
+  const ORDER = ['weekly', 'biweekly', 'monthly'];
   const NOTES = {
     market: 'Collect your box fresh at the Napa Farmers Market.',
     delivery: 'Napa home delivery within Napa, Sonoma and St. Helena. Enter your delivery address below.'
@@ -31,7 +33,7 @@ if (form) {
     const plan = current();
     const total = lines().reduce((s, l) => s + (plan?.items.find(i => i.id === l.id)?.price ?? 0) * l.qty, 0);
     totalEl.textContent = money(total);
-    perEl.textContent = plan ? `per ${plan.frequency === 'weekly' ? 'week' : 'month'}` : '';
+    perEl.textContent = plan ? `per ${PER[plan.frequency]}` : '';
     tooLow = total > 0 && total < MIN_ORDER;
     button.disabled = !total || tooLow;
     if (tooLow) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
@@ -56,7 +58,7 @@ if (form) {
     try {
       const data = await (await fetch(API)).json();
       if (!data.ok || !data.plans.length) throw new Error('no plans');
-      plans = data.plans.sort((a, b) => (a.frequency === 'weekly' ? -1 : 1) - (b.frequency === 'weekly' ? -1 : 1));
+      plans = data.plans.sort((a, b) => ORDER.indexOf(a.frequency) - ORDER.indexOf(b.frequency));
       freq.innerHTML = plans.map(p => `<option value="${p.frequency}">${LABELS[p.frequency]}</option>`).join('');
       freq.disabled = false;
       showItems();

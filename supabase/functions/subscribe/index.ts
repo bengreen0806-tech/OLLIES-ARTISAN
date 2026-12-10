@@ -7,8 +7,8 @@ import { MIN_ORDER, buyerAddress, deliveryDistance, readAddress, text } from '..
 // POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], address?, billing?, returnUrl } -> { url }
 //   for Square-hosted checkout. Delivery needs an address inside the delivery area.
 // Only items attached to the plan in Square can be ordered; prices always come from Square.
-// SUBSCRIPTION_PLANS names the active plans, default "Weekly Sub,Monthly Sub".
-const CADENCES: Record<string, string> = { WEEKLY: 'weekly', MONTHLY: 'monthly' };
+// SUBSCRIPTION_PLANS names the active plans, default "Weekly Sub,Every Other Week,Monthly Sub".
+const CADENCES: Record<string, string> = { WEEKLY: 'weekly', EVERY_TWO_WEEKS: 'biweekly', MONTHLY: 'monthly' };
 
 async function list(types: string) {
   const objects: any[] = [];
@@ -22,7 +22,7 @@ async function list(types: string) {
 }
 
 async function loadPlans() {
-  const names = (Deno.env.get('SUBSCRIPTION_PLANS') ?? 'Weekly Sub,Monthly Sub').split(',').map(s => s.trim().toLowerCase());
+  const names = (Deno.env.get('SUBSCRIPTION_PLANS') ?? 'Weekly Sub,Every Other Week,Monthly Sub').split(',').map(s => s.trim().toLowerCase());
   const objects = await list('SUBSCRIPTION_PLAN,SUBSCRIPTION_PLAN_VARIATION,ITEM,IMAGE');
   const images = new Map(objects.filter(o => o.type === 'IMAGE').map(o => [o.id, o.image_data?.url]));
   const plans = objects.filter(o => o.type === 'SUBSCRIPTION_PLAN' && names.includes(String(o.subscription_plan_data?.name).toLowerCase()));
@@ -93,7 +93,7 @@ serve(async req => {
       if (billing) metadata.billing_address = billing;
     }
 
-    const label = `Bread subscription (${plan.frequency}, ${delivery ? 'Napa delivery' : 'market pick-up'})`;
+    const label = `Bread subscription (${plan.frequency === 'biweekly' ? 'every other week' : plan.frequency}, ${delivery ? 'Napa delivery' : 'market pick-up'})`;
     const data = await square('/v2/online-checkout/payment-links', {
       method: 'POST',
       body: {
