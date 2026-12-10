@@ -4,10 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Bread Subscription | Ollie’s Artisan Baking Co.</title>
-<meta name="description" content="Artisan sourdough and fresh bakes handcrafted in Napa, delivered weekly, twice a month or monthly. Pick up at the Napa Farmers Market or get local home delivery.">
+<meta name="description" content="Artisan sourdough and fresh bakes handcrafted in Napa, delivered weekly or monthly. Pick up at the Napa Farmers Market or get local home delivery.">
 <link rel="icon" href="images/logo-mark.png">
 <link rel="stylesheet" href="styles.css">
 <script defer src="site.js"></script>
+<script defer src="subscribe.js"></script>
 <noscript><style>.reveal{opacity:1;transform:none}</style></noscript>
 </head>
 <body>
@@ -30,7 +31,7 @@
           <li><a href="special-events.html">Events &amp; Contact</a></li>
         </ul>
       </nav>
-      <a class="btn-pill" href="https://www.olliespizzabakingco.com/bread-subscription-service" target="_blank" rel="noopener">Subscribe</a>
+      <a class="btn-pill" href="#start">Subscribe</a>
     </div>
   </header>
 
@@ -40,7 +41,7 @@
         <span class="eyebrow">Bread Subscription Service</span>
         <h1>Artisan sourdough, <em>delivered.</em></h1>
         <p class="lead">Artisan sourdough and fresh bakes, handcrafted in Napa. Pick up at the Napa Farmers Market or get fresh-baked loaves delivered right to your door.</p>
-        <div class="btn-row"><a href="https://www.olliespizzabakingco.com/bread-subscription-service" target="_blank" rel="noopener" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
+        <div class="btn-row"><a href="#start" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
       </div>
     </section>
 
@@ -51,7 +52,7 @@
           <p class="lead">Choose your frequency. Just tell us when.</p>
         </div>
         <div class="cards">
-          <article class="card reveal"><div class="n">1</div><h3>Choose your frequency</h3><p>Enjoy a curated box of freshly baked sourdough, specialty loaves and seasonal treats weekly, twice a month or monthly.</p></article>
+          <article class="card reveal"><div class="n">1</div><h3>Choose your frequency</h3><p>Enjoy a curated box of freshly baked sourdough, specialty loaves and seasonal treats every week or once a month.</p></article>
           <article class="card reveal"><div class="n">2</div><h3>Select your delivery method</h3><p><b>Farmers market pick-up:</b> collect your order fresh every Saturday at the Napa Farmers Market.<br><b>Local home delivery (Napa only):</b> let fresh sourdough come to your doorstep.</p></article>
           <article class="card reveal"><div class="n">3</div><h3>Skip or cancel anytime</h3><p>Complete flexibility to pause or adjust your subscription whenever you need.</p></article>
         </div>
@@ -66,15 +67,38 @@
           <h2>Baked for <em>your table</em></h2>
           <p>Every box is baked fresh with organic flours and a 24&ndash;36 hour ferment, so it arrives with the crackly crust and tangy crumb you can't get from a supermarket shelf.</p>
           <div class="chips">
-            <span class="chip">Weekly</span><span class="chip">Twice a month</span><span class="chip">Monthly</span>
+            <span class="chip">Weekly</span><span class="chip">Monthly</span>
           </div>
           <ul class="ticks">
             <li>Artisan sourdough and specialty loaves</li>
             <li>Seasonal treats</li>
             <li>Market pick-up or Napa home delivery</li>
           </ul>
-          <div class="btn-row"><a href="https://www.olliespizzabakingco.com/bread-subscription-service" target="_blank" rel="noopener" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
+          <div class="btn-row"><a href="#start" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
         </div>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <div class="container">
+        <div class="sec-head center reveal">
+          <h2>Start your <em>subscription</em></h2>
+          <p class="lead">Pick your plan, then pay securely with Square. Skip or cancel anytime.</p>
+        </div>
+        <form class="contact-form reveal" id="subscribe-form" style="max-width:640px;margin:0 auto">
+          <label>Frequency<select name="frequency" required disabled><option value="">Loading plans&hellip;</option></select></label>
+          <fieldset class="sub-items"><legend>Choose what goes in your box</legend><div id="sub-items"></div></fieldset>
+          <label>How would you like to get it?
+            <select name="fulfillment" required>
+              <option value="market">Napa Farmers Market pick-up</option>
+              <option value="delivery">Napa home delivery</option>
+            </select>
+          </label>
+          <p class="cart-note" id="subscribe-note">Collect your box fresh at the Napa Farmers Market.</p>
+          <div class="sub-total"><span>Total <span id="sub-per"></span></span><b id="sub-total">$0.00</b></div>
+          <button type="submit" class="btn-primary" disabled>Subscribe with Square <span aria-hidden="true">&rarr;</span></button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
       </div>
     </section>
 

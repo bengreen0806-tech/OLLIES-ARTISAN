@@ -1,0 +1,97 @@
+import { cors, json } from '../_shared/lib.ts';
+import { LOCATION_ID, square } from '../_shared/square.ts';
+
+// Bread subscription on Square subscription plans (relative pricing: the price is the sum of the chosen items).
+// GET  -> { plans: [{ frequency, items: [{ id, name, price, image }] }] } for the page.
+// POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], returnUrl } -> { url } for Square-hosted checkout.
+// Only items attached to the plan in Square can be ordered; prices always come from Square.
+// SUBSCRIPTION_PLANS names the active plans, default "Weekly Sub,Monthly Sub".
+const CADENCES: Record<string, string> = { WEEKLY: 'weekly', MONTHLY: 'monthly' };
+
+async function list(types: string) {
+  const objects: any[] = [];
+  let cursor = '';
+  do {
+    const data = await square(`/v2/catalog/list?types=${types}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`);
+    objects.push(...(data.objects ?? []));
+    cursor = data.cursor ?? '';
+  } while (cursor);
+  return objects.filter(o => !o.is_deleted);
+}
+
+async function loadPlans() {
+  const names = (Deno.env.get('SUBSCRIPTION_PLANS') ?? 'Weekly Sub,Monthly Sub').split(',').map(s => s.trim().toLowerCase());
+  const objects = await list('SUBSCRIPTION_PLAN,SUBSCRIPTION_PLAN_VARIATION,ITEM,IMAGE');
+  const images = new Map(objects.filter(o => o.type === 'IMAGE').map(o => [o.id, o.image_data?.url]));
+  const plans = objects.filter(o => o.type === 'SUBSCRIPTION_PLAN' && names.includes(String(o.subscription_plan_data?.name).toLowerCase()));
+
+  const out: { frequency: string; planVariationId: string; items: { id: string; name: string; price: number; image: string | null }[] }[] = [];
+  for (const plan of plans) {
+    const variation = objects.find(o => o.type === 'SUBSCRIPTION_PLAN_VARIATION' && o.subscription_plan_variation_data?.subscription_plan_id === plan.id);
+    const frequency = CADENCES[variation?.subscription_plan_variation_data?.phases?.[0]?.cadence];
+    if (!variation || !frequency) continue;
+    const items = [];
+    for (const o of objects) {
+      if (o.type !== 'ITEM' || o.item_data?.is_archived) continue;
+      const vars = o.item_data.variations ?? [];
+      for (const v of vars) {
+        const vd = v.item_variation_data;
+        if (!vd?.price_money || !(vd.subscription_plan_ids ?? []).includes(plan.id)) continue;
+        items.push({
+          id: v.id,
+          name: vars.length > 1 && vd.name ? `${o.item_data.name} (${vd.name})` : o.item_data.name,
+          price: Number(vd.price_money.amount),
+          image: images.get(o.item_data.image_ids?.[0]) ?? null
+        });
+      }
+    }
+    if (items.length) out.push({ frequency, planVariationId: variation.id, items });
+  }
+  return out;
+}
+
+Deno.serve(async req => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  try {
+    if (req.method === 'GET') {
+      const plans = (await loadPlans()).map(({ frequency, items }) => ({ frequency, items }));
+      return new Response(JSON.stringify({ ok: true, plans }), {
+        headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
+      });
+    }
+    if (req.method !== 'POST') return json({ ok: false }, 405);
+
+    const d = await req.json().catch(() => null);
+    const plan = (await loadPlans()).find(p => p.frequency === d?.frequency);
+    const lines = Array.isArray(d?.lines) ? d.lines : [];
+    if (!plan || !['market', 'delivery'].includes(d?.fulfillment) || !lines.length || lines.length > 20) return json({ ok: false, error: 'Invalid choice' }, 400);
+    const allowed = new Set(plan.items.map(i => i.id));
+    for (const l of lines) {
+      if (!allowed.has(l.id) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 10) return json({ ok: false, error: 'Invalid item' }, 400);
+    }
+    const delivery = d.fulfillment === 'delivery';
+
+    let redirect: string | undefined;
+    try { redirect = new URL(String(d.returnUrl)).origin + '/bread-subscription.html?subscribed=thanks'; } catch { /* no redirect */ }
+
+    const label = `Bread subscription (${plan.frequency}, ${delivery ? 'Napa delivery' : 'market pick-up'})`;
+    const data = await square('/v2/online-checkout/payment-links', {
+      method: 'POST',
+      body: {
+        idempotency_key: crypto.randomUUID(),
+        order: {
+          location_id: LOCATION_ID(),
+          line_items: lines.map((l: { id: string; qty: number }) => ({ catalog_object_id: l.id, quantity: String(l.qty) })),
+          ticket_name: label,
+          metadata: { fulfillment: d.fulfillment }
+        },
+        checkout_options: { subscription_plan_id: plan.planVariationId, redirect_url: redirect, ask_for_shipping_address: delivery },
+        payment_note: label
+      }
+    });
+    return json({ ok: true, url: data.payment_link.url });
+  } catch (err) {
+    console.error(err);
+    return json({ ok: false }, 500);
+  }
+});

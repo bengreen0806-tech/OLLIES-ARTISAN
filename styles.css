@@ -235,6 +235,13 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; color: inherit; }
 }
 .contact-form input:focus, .contact-form textarea:focus { outline: none; border-color: var(--ink); }
 .contact-form button { justify-self: start; }
+.sub-items { border: 1px solid var(--line); border-radius: var(--wobble); background: var(--card); padding: 8px 20px 12px; min-width: 0; }
+.sub-items legend { padding: 0 8px; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.sub-row { display: grid; grid-template-columns: 1fr auto 84px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.sub-row:last-child { border-bottom: 0; }
+.sub-row .price { color: var(--accent); font-weight: 600; }
+.sub-row input { width: 100%; }
+.sub-total { display: flex; justify-content: space-between; font-size: 1.15rem; }
 .hp-field { position: absolute; left: -9999px; }
 .form-status { font-size: 0.95rem; color: var(--muted); min-height: 1.4em; }
 .inline-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; max-width: 540px; }
