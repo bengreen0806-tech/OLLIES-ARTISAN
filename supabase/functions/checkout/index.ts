@@ -67,7 +67,7 @@ Deno.serve(async req => {
   }
 
   let redirect: string | undefined;
-  try { redirect = new URL(String(d.returnUrl)).origin + '/bagels.html?order=thanks'; } catch { /* no redirect */ }
+  try { redirect = new URL(String(d.returnUrl)).origin + '/preorder.html?order=thanks'; } catch { /* no redirect */ }
   const label = `${delivery ? 'Delivery' : 'Market pick-up'} ${pickup}`;
 
   try {

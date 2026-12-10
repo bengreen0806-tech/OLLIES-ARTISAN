@@ -1,0 +1,6 @@
+{
+  "redirects": [
+    { "source": "/bagels", "destination": "/preorder.html", "permanent": true },
+    { "source": "/bagels.html", "destination": "/preorder.html", "permanent": true }
+  ]
+}
