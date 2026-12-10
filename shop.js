@@ -53,11 +53,10 @@ document.body.append(drawer, toggle);
 
 const openCart = () => drawer.classList.add('open');
 toggle.addEventListener('click', openCart);
-// "Pre-order" links open the cart once the catalog has loaded; otherwise they go to the old store.
+// "Pre-order" links scroll to the catalog once it has loaded; otherwise they go to the old store.
 document.addEventListener('click', e => {
   if (!lookup.size || !e.target.closest('a[data-cart]')) return;
   e.preventDefault();
-  openCart();
   const shop = document.querySelector('[data-shop]');
   if (shop) shop.scrollIntoView({ behavior: 'smooth' });
 });
