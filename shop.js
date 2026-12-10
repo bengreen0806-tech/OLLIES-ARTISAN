@@ -25,9 +25,10 @@ function add(id) {
 }
 
 // Order dates come from the catalog response (see supabase/functions/_shared/schedule.ts).
+const MIN_ORDER = 1500; // keep in sync with supabase/functions/checkout/index.ts
 const NOTES = {
   market: 'Napa Farmers Market pick-up, 8am&ndash;12pm. Items not collected by close of market are donated.',
-  delivery: 'Home delivery. You&rsquo;ll enter your delivery address at checkout.'
+  delivery: 'Home delivery within Napa, Sonoma and St. Helena. Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee, free on orders of $50 or more.'
 };
 let schedule = [];
 
@@ -38,8 +39,17 @@ drawer.innerHTML = `
   <div class="cart-head"><h2>Your pre-order</h2><button type="button" class="cart-close" aria-label="Close cart">&times;</button></div>
   <div class="cart-lines"></div>
   <div class="cart-foot">
+    <button type="button" class="cart-clear" hidden>Clear cart</button>
     <label>Date<select class="cart-pickup"></select></label>
     <p class="cart-note"></p>
+    <div class="cart-delivery" hidden>
+      <label>Delivery address<input type="text" class="cart-street" autocomplete="street-address" maxlength="150" placeholder="Street address"></label>
+      <div class="cart-two">
+        <label>City<input type="text" class="cart-city" autocomplete="address-level2" maxlength="80" value="Napa"></label>
+        <label>Zip<input type="text" class="cart-zip" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="94558"></label>
+      </div>
+      <label>Billing address, if different<input type="text" class="cart-billing" autocomplete="off" maxlength="200" placeholder="Leave blank if the same"></label>
+    </div>
     <div class="cart-total"><span>Total</span><b></b></div>
     <button type="button" class="btn-primary cart-checkout">Checkout</button>
     <p class="form-status cart-status" role="status" aria-live="polite"></p>
@@ -64,9 +74,12 @@ drawer.querySelector('.cart-close').addEventListener('click', () => drawer.class
 
 const pickupSel = drawer.querySelector('.cart-pickup');
 const noteEl = drawer.querySelector('.cart-note');
+const deliveryEl = drawer.querySelector('.cart-delivery');
+const isDelivery = () => schedule.find(s => s.date === pickupSel.value)?.type === 'delivery';
 const showNote = () => {
   const slot = schedule.find(s => s.date === pickupSel.value);
   noteEl.innerHTML = slot ? NOTES[slot.type] : 'No order dates are open right now. Please call (707) 321-1778.';
+  deliveryEl.hidden = !isDelivery();
 };
 pickupSel.addEventListener('change', showNote);
 function setSchedule(list) {
@@ -89,39 +102,65 @@ function renderCart() {
     return v ? `<div class="cart-line" data-id="${esc(l.id)}">
       <span class="n">${esc(v.name)}</span>
       <span class="q"><button type="button" data-d="-1" aria-label="Remove one">&minus;</button>${l.qty}<button type="button" data-d="1" aria-label="Add one">+</button></span>
-      <span class="p">${money(v.price * l.qty)}</span></div>` : '';
+      <span class="p">${money(v.price * l.qty)}</span>
+      <button type="button" class="cart-del" data-del aria-label="Remove ${esc(v.name)} from cart"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg></button></div>` : '';
   }).join('') : '<p class="cart-empty">Your cart is empty.</p>';
   const total = cart.reduce((s, l) => s + (lookup.get(l.id)?.price ?? 0) * l.qty, 0);
   drawer.querySelector('.cart-total b').textContent = money(total);
-  drawer.querySelector('.cart-checkout').disabled = !cart.length || !schedule.length;
+  drawer.querySelector('.cart-clear').hidden = !cart.length;
+  const status = drawer.querySelector('.cart-status');
+  const short = cart.length && total < MIN_ORDER;
+  if (short) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
+  else if (status.dataset.min) status.textContent = '';
+  status.dataset.min = short ? '1' : '';
+  drawer.querySelector('.cart-checkout').disabled = !cart.length || !schedule.length || short;
   toggle.querySelector('.cart-count').textContent = count();
   toggle.hidden = !lookup.size || !count();
 }
 
 drawer.querySelector('.cart-lines').addEventListener('click', e => {
-  const btn = e.target.closest('button[data-d]');
-  if (!btn) return;
-  const line = cart.find(l => l.id === btn.closest('.cart-line').dataset.id);
-  line.qty += Number(btn.dataset.d);
-  if (line.qty < 1) cart = cart.filter(l => l !== line);
+  const line = cart.find(l => l.id === e.target.closest('.cart-line')?.dataset.id);
+  if (!line) return;
+  if (e.target.closest('[data-del]')) cart = cart.filter(l => l !== line);
+  else {
+    const btn = e.target.closest('button[data-d]');
+    if (!btn) return;
+    line.qty += Number(btn.dataset.d);
+    if (line.qty < 1) cart = cart.filter(l => l !== line);
+  }
   save();
 });
 
+drawer.querySelector('.cart-clear').addEventListener('click', () => { cart = []; save(); });
+
 drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
   const status = drawer.querySelector('.cart-status');
+  const q = s => drawer.querySelector(s).value.trim();
+  const delivery = isDelivery();
+  if (delivery && (!q('.cart-street') || !q('.cart-city') || !/^\d{5}$/.test(q('.cart-zip')))) {
+    status.textContent = 'Please enter your full delivery address, including a 5-digit zip.';
+    return;
+  }
   e.target.disabled = true;
   status.textContent = 'Taking you to secure checkout…';
   try {
     const res = await fetch(`${API}/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ lines: cart, pickup: drawer.querySelector('.cart-pickup').value, returnUrl: location.href })
+      body: JSON.stringify({
+        lines: cart,
+        pickup: q('.cart-pickup'),
+        ...(delivery ? { address: { street: q('.cart-street'), city: q('.cart-city'), zip: q('.cart-zip') }, billing: q('.cart-billing') } : {}),
+        returnUrl: location.href
+      })
     });
     const data = await res.json();
-    if (!data.ok) throw new Error('checkout');
+    if (!data.ok) throw new Error(data.error || 'checkout');
     location.href = data.url;
-  } catch {
-    status.textContent = 'Something went wrong. Please call (707) 321-1778 to order.';
+  } catch (err) {
+    status.textContent = err.message && err.message !== 'checkout' && !/fetch|Failed|Load/i.test(err.message)
+      ? err.message
+      : 'Something went wrong. Please call (707) 321-1778 to order.';
     e.target.disabled = false;
   }
 });
