@@ -24,20 +24,12 @@ function add(id) {
   openCart();
 }
 
-// Next four Tuesday/Saturday pick-up dates, Pacific time, starting tomorrow so orders have prep time.
-function pickupDates() {
-  const out = [];
-  const d = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }));
-  d.setDate(d.getDate() + 1);
-  while (out.length < 4) {
-    if (d.getDay() === 2 || d.getDay() === 6) {
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      out.push({ iso, label: d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) });
-    }
-    d.setDate(d.getDate() + 1);
-  }
-  return out;
-}
+// Order dates come from the catalog response (see supabase/functions/_shared/schedule.ts).
+const NOTES = {
+  market: 'Napa Farmers Market pick-up, 8am&ndash;12pm. Items not collected by close of market are donated.',
+  delivery: 'Home delivery. You&rsquo;ll enter your delivery address at checkout.'
+};
+let schedule = [];
 
 const drawer = document.createElement('aside');
 drawer.className = 'cart';
@@ -46,8 +38,8 @@ drawer.innerHTML = `
   <div class="cart-head"><h2>Your pre-order</h2><button type="button" class="cart-close" aria-label="Close cart">&times;</button></div>
   <div class="cart-lines"></div>
   <div class="cart-foot">
-    <label>Pick-up day<select class="cart-pickup">${pickupDates().map(p => `<option value="${p.iso}">${p.label}</option>`).join('')}</select></label>
-    <p class="cart-note">Napa Farmers Market, 8am&ndash;12pm. Items not collected by close of market are donated.</p>
+    <label>Date<select class="cart-pickup"></select></label>
+    <p class="cart-note"></p>
     <div class="cart-total"><span>Total</span><b></b></div>
     <button type="button" class="btn-primary cart-checkout">Checkout</button>
     <p class="form-status cart-status" role="status" aria-live="polite"></p>
@@ -71,6 +63,24 @@ document.addEventListener('click', e => {
 });
 drawer.querySelector('.cart-close').addEventListener('click', () => drawer.classList.remove('open'));
 
+const pickupSel = drawer.querySelector('.cart-pickup');
+const noteEl = drawer.querySelector('.cart-note');
+const showNote = () => {
+  const slot = schedule.find(s => s.date === pickupSel.value);
+  noteEl.innerHTML = slot ? NOTES[slot.type] : 'No order dates are open right now. Please call (707) 321-1778.';
+};
+pickupSel.addEventListener('change', showNote);
+function setSchedule(list) {
+  schedule = list;
+  pickupSel.innerHTML = list.map(s => {
+    const label = new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    return `<option value="${s.date}">${label} &ndash; ${s.type === 'delivery' ? 'Delivery' : 'Market pick-up'}</option>`;
+  }).join('');
+  drawer.querySelector('.cart-checkout').disabled = !list.length || !cart.length;
+  showNote();
+}
+showNote();
+
 function renderCart() {
   const known = cart.filter(l => lookup.has(l.id));
   if (known.length !== cart.length && lookup.size) { cart = known; localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
@@ -84,7 +94,7 @@ function renderCart() {
   }).join('') : '<p class="cart-empty">Your cart is empty.</p>';
   const total = cart.reduce((s, l) => s + (lookup.get(l.id)?.price ?? 0) * l.qty, 0);
   drawer.querySelector('.cart-total b').textContent = money(total);
-  drawer.querySelector('.cart-checkout').disabled = !cart.length;
+  drawer.querySelector('.cart-checkout').disabled = !cart.length || !schedule.length;
   toggle.querySelector('.cart-count').textContent = count();
   toggle.hidden = !lookup.size || !count();
 }
@@ -138,8 +148,9 @@ async function init() {
   if (!hosts.length) return;
   try {
     const res = await fetch(`${API}/catalog`);
-    const { ok, items } = await res.json();
+    const { ok, items, schedule: dates } = await res.json();
     if (!ok || !items.length) return;
+    setSchedule(dates ?? []);
     items.forEach(i => i.variations.forEach(v => lookup.set(v.id, { name: i.variations.length > 1 ? `${i.name} (${v.name})` : i.name, price: v.price })));
 
     hosts.forEach(host => {

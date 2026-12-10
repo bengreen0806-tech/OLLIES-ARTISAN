@@ -1,5 +1,6 @@
 import { cors, json } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
+import { upcoming } from '../_shared/schedule.ts';
 
 // Returns the sellable Square catalog grouped for the site: items with variations, image, category and stock.
 Deno.serve(async req => {
@@ -54,7 +55,7 @@ Deno.serve(async req => {
       };
     }).filter(i => i.variations.length);
 
-    return new Response(JSON.stringify({ ok: true, items: out }), {
+    return new Response(JSON.stringify({ ok: true, items: out, schedule: upcoming() }), {
       headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
     });
   } catch (err) {
