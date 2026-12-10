@@ -2,7 +2,6 @@
 // If the catalog can't load, the static products already in the page stay as a fallback.
 const API = 'https://ypkavtswovnqmermrkzk.supabase.co/functions/v1';
 const CART_KEY = 'ollies-cart';
-const GENERIC = new Set(['items', 'other']); // Square's catch-all categories make poor headings
 
 const money = c => '$' + (c / 100).toFixed(2);
 const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
@@ -147,10 +146,7 @@ async function init() {
       const wanted = (host.dataset.shop || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
       const shown = wanted.length ? items.filter(i => wanted.includes(i.category.toLowerCase())) : items;
       if (!shown.length) return;
-      const groups = new Map();
-      shown.forEach(i => groups.set(i.category, [...(groups.get(i.category) ?? []), i]));
-      host.innerHTML = [...groups].map(([cat, list]) =>
-        `${(groups.size > 1 || !wanted.length) && !GENERIC.has(cat.toLowerCase()) ? `<h2 class="group-title">${esc(cat)}</h2>` : ''}<div class="products">${list.map(card).join('')}</div>`).join('');
+      host.innerHTML = `<div class="products">${shown.map(card).join('')}</div>`;
       host.addEventListener('click', e => {
         const btn = e.target.closest('.add');
         if (!btn) return;
