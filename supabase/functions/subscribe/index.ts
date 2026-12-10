@@ -1,4 +1,4 @@
-import { cors, json } from '../_shared/lib.ts';
+import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { MIN_ORDER, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
 
@@ -52,7 +52,7 @@ async function loadPlans() {
   return out;
 }
 
-Deno.serve(async req => {
+serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     if (req.method === 'GET') {

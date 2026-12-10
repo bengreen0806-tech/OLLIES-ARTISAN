@@ -1,7 +1,7 @@
-import { cors, db, json, sendMail } from '../_shared/lib.ts';
+import { cors, db, json, sendMail, serve } from '../_shared/lib.ts';
 
 // POST { subject, text } with header "x-admin-secret: <ADMIN_SECRET>" emails every subscriber.
-Deno.serve(async req => {
+serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
   const secret = Deno.env.get('ADMIN_SECRET');

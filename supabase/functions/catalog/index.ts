@@ -1,9 +1,9 @@
-import { cors, json } from '../_shared/lib.ts';
+import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
 
 // Returns the sellable Square catalog grouped for the site: items with variations, image, category and stock.
-Deno.serve(async req => {
+serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   try {
     const objects: any[] = [];

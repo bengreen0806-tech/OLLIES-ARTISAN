@@ -1,10 +1,10 @@
-import { cors, db, json, OWNER, sendMail } from '../_shared/lib.ts';
+import { cors, db, json, OWNER, sendMail, serve } from '../_shared/lib.ts';
 
 const TYPES: Record<string, string> = { 'Pizza pop-up inquiry': 'pizza_popup', 'Special event inquiry': 'special_event' };
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const str = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 
-Deno.serve(async req => {
+serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
 

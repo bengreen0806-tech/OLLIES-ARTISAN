@@ -1,4 +1,4 @@
-import { cors, json } from '../_shared/lib.ts';
+import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
 import {
@@ -10,7 +10,7 @@ import {
 //   -> { url } for Square-hosted checkout.
 // The date must be in the shared schedule and still open; its type decides market pick-up vs delivery.
 // Prices always come from Square via the variation id, never from the browser.
-Deno.serve(async req => {
+serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
 
