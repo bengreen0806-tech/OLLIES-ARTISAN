@@ -4,8 +4,9 @@ export const SCHEDULE: { date: string; type: 'market' | 'delivery' }[] = [
   { date: '2026-12-15', type: 'market' }
 ];
 
-// Orders for a date close at this hour (Pacific time, 24h) on the day before.
-export const CUTOFF_HOUR = 12;
+// Orders must be placed at least 24 hours ahead: they close at this hour (Pacific time, 24h) on the day before,
+// which is 24 hours before the 8am market start.
+export const CUTOFF_HOUR = 8;
 
 const addDays = (iso: string, n: number) => {
   const d = new Date(iso + 'T12:00:00Z');
