@@ -52,6 +52,7 @@ drawer.innerHTML = `
     </div>
     <div class="cart-total"><span>Total</span><b></b></div>
     <button type="button" class="btn-primary cart-checkout">Checkout</button>
+    <p class="cart-note cart-legal">By checking out you agree to our <a href="terms.html">Terms</a> and <a href="privacy.html">Privacy Policy</a>.</p>
     <p class="form-status cart-status" role="status" aria-live="polite"></p>
   </div>`;
 const toggle = document.createElement('button');
