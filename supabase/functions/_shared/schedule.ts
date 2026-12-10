@@ -1,7 +1,6 @@
 // The one place to edit order dates. type: 'market' = Napa Farmers Market pick-up,
 // 'delivery' = home delivery (Square asks for the address at checkout). Past dates drop off automatically.
 export const SCHEDULE: { date: string; type: 'market' | 'delivery' }[] = [
-  { date: '2026-12-12', type: 'delivery' },
   { date: '2026-12-15', type: 'market' }
 ];
 
