@@ -16,9 +16,12 @@ if (form) {
   const LABELS = { weekly: 'Weekly', monthly: 'Monthly' };
   const NOTES = {
     market: 'Collect your box fresh at the Napa Farmers Market.',
-    delivery: 'Napa home delivery. You’ll enter your delivery address at checkout.'
+    delivery: 'Napa home delivery within Napa, Sonoma and St. Helena. Enter your delivery address below.'
   };
+  const MIN_ORDER = 1500; // keep in sync with supabase/functions/_shared/delivery.ts
+  const deliveryEl = document.getElementById('sub-delivery');
   let plans = [];
+  let tooLow = false;
 
   const current = () => plans.find(p => p.frequency === freq.value);
   const lines = () => [...itemsEl.querySelectorAll('input')]
@@ -29,7 +32,11 @@ if (form) {
     const total = lines().reduce((s, l) => s + (plan?.items.find(i => i.id === l.id)?.price ?? 0) * l.qty, 0);
     totalEl.textContent = money(total);
     perEl.textContent = plan ? `per ${plan.frequency === 'weekly' ? 'week' : 'month'}` : '';
-    button.disabled = !total;
+    tooLow = total > 0 && total < MIN_ORDER;
+    button.disabled = !total || tooLow;
+    if (tooLow) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
+    else if (status.dataset.min) status.textContent = '';
+    status.dataset.min = tooLow ? '1' : '';
   }
 
   function showItems() {
@@ -41,7 +48,7 @@ if (form) {
     update();
   }
 
-  how.addEventListener('change', () => { note.textContent = NOTES[how.value]; });
+  how.addEventListener('change', () => { note.textContent = NOTES[how.value]; deliveryEl.hidden = how.value !== 'delivery'; });
   freq.addEventListener('change', showItems);
   itemsEl.addEventListener('input', update);
 
@@ -61,19 +68,33 @@ if (form) {
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    const val = n => form.elements[n].value.trim();
+    const delivery = how.value === 'delivery';
+    if (delivery && (!val('street') || !val('city') || !/^\d{5}$/.test(val('zip')))) {
+      status.textContent = 'Please enter your full delivery address, including a 5-digit zip.';
+      return;
+    }
     button.disabled = true;
     status.textContent = 'Taking you to secure checkout…';
     try {
       const res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ frequency: freq.value, fulfillment: how.value, lines: lines(), returnUrl: location.href })
+        body: JSON.stringify({
+          frequency: freq.value,
+          fulfillment: how.value,
+          lines: lines(),
+          ...(delivery ? { address: { street: val('street'), city: val('city'), zip: val('zip') }, billing: val('billing') } : {}),
+          returnUrl: location.href
+        })
       });
       const data = await res.json();
-      if (!data.ok) throw new Error('subscribe');
+      if (!data.ok) throw new Error(data.error || 'subscribe');
       location.href = data.url;
-    } catch {
-      status.textContent = 'Something went wrong. Please call (707) 321-1778 to subscribe.';
+    } catch (err) {
+      status.textContent = err.message && err.message !== 'subscribe' && !/fetch|Failed|Load/i.test(err.message)
+        ? err.message
+        : 'Something went wrong. Please call (707) 321-1778 to subscribe.';
       button.disabled = false;
     }
   });

@@ -98,6 +98,14 @@
             </select>
           </label>
           <p class="cart-note" id="subscribe-note">Collect your box fresh at the Napa Farmers Market.</p>
+          <div class="sub-delivery" id="sub-delivery" hidden>
+            <label>Delivery address<input type="text" name="street" autocomplete="street-address" maxlength="150" placeholder="Street address"></label>
+            <div class="two">
+              <label>City<input type="text" name="city" autocomplete="address-level2" maxlength="80" value="Napa"></label>
+              <label>Zip<input type="text" name="zip" autocomplete="postal-code" inputmode="numeric" maxlength="5" placeholder="94558"></label>
+            </div>
+            <label>Billing address, if different<input type="text" name="billing" autocomplete="off" maxlength="200" placeholder="Leave blank if the same"></label>
+          </div>
           <div class="sub-total"><span>Total <span id="sub-per"></span></span><b id="sub-total">$0.00</b></div>
           <button type="submit" class="btn-primary" disabled>Subscribe with Square <span aria-hidden="true">&rarr;</span></button>
           <p class="cart-note">By subscribing you agree to our <a href="terms.html" style="text-decoration:underline">Terms</a> and <a href="privacy.html" style="text-decoration:underline">Privacy Policy</a>.</p>

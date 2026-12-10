@@ -1,9 +1,11 @@
 import { cors, json } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
+import { MIN_ORDER, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
 
 // Bread subscription on Square subscription plans (relative pricing: the price is the sum of the chosen items).
 // GET  -> { plans: [{ frequency, items: [{ id, name, price, image }] }] } for the page.
-// POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], returnUrl } -> { url } for Square-hosted checkout.
+// POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], address?, billing?, returnUrl } -> { url }
+//   for Square-hosted checkout. Delivery needs an address inside the delivery area.
 // Only items attached to the plan in Square can be ordered; prices always come from Square.
 // SUBSCRIPTION_PLANS names the active plans, default "Weekly Sub,Monthly Sub".
 const CADENCES: Record<string, string> = { WEEKLY: 'weekly', MONTHLY: 'monthly' };
@@ -70,9 +72,26 @@ Deno.serve(async req => {
       if (!allowed.has(l.id) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 10) return json({ ok: false, error: 'Invalid item' }, 400);
     }
     const delivery = d.fulfillment === 'delivery';
+    const prices = new Map(plan.items.map(i => [i.id, i.price]));
+    const subtotal = lines.reduce((s: number, l: { id: string; qty: number }) => s + prices.get(l.id)! * l.qty, 0);
+    if (subtotal < MIN_ORDER) return json({ ok: false, error: 'The minimum order is $15.00.' }, 400);
+
+    const address = delivery ? readAddress(d.address) : null;
+    if (typeof address === 'string') return json({ ok: false, error: address }, 400);
+    if (address) {
+      const away = await deliveryDistance(address);
+      if (typeof away === 'string') return json({ ok: false, error: away }, 400);
+    }
 
     let redirect: string | undefined;
     try { redirect = new URL(String(d.returnUrl)).origin + '/bread-subscription.html?subscribed=thanks'; } catch { /* no redirect */ }
+
+    const metadata: Record<string, string> = { fulfillment: d.fulfillment };
+    if (address) {
+      metadata.delivery_address = address.full;
+      const billing = text(d.billing, 200);
+      if (billing) metadata.billing_address = billing;
+    }
 
     const label = `Bread subscription (${plan.frequency}, ${delivery ? 'Napa delivery' : 'market pick-up'})`;
     const data = await square('/v2/online-checkout/payment-links', {
@@ -83,10 +102,11 @@ Deno.serve(async req => {
           location_id: LOCATION_ID(),
           line_items: lines.map((l: { id: string; qty: number }) => ({ catalog_object_id: l.id, quantity: String(l.qty) })),
           ticket_name: label,
-          metadata: { fulfillment: d.fulfillment }
+          metadata
         },
         checkout_options: { subscription_plan_id: plan.planVariationId, redirect_url: redirect, ask_for_shipping_address: delivery },
-        payment_note: label
+        ...(address ? { pre_populated_data: { buyer_address: buyerAddress(address) } } : {}),
+        payment_note: address ? `${label} – ${address.full}${metadata.billing_address ? ` – Billing: ${metadata.billing_address}` : ''}`.slice(0, 500) : label
       }
     });
     return json({ ok: true, url: data.payment_link.url });

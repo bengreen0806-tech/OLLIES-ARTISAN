@@ -251,6 +251,9 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; color: inherit; }
 .sub-row .price { color: var(--accent); font-weight: 600; }
 .sub-row input { width: 100%; }
 .sub-total { display: flex; justify-content: space-between; font-size: 1.15rem; }
+.sub-delivery { display: grid; gap: 18px; }
+.sub-delivery[hidden] { display: none; }
+.sub-delivery .two { display: grid; grid-template-columns: 1fr 140px; gap: 18px; }
 .hp-field { position: absolute; left: -9999px; }
 .form-status { font-size: 0.95rem; color: var(--muted); min-height: 1.4em; }
 .inline-form { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; max-width: 540px; }

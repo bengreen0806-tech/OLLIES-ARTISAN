@@ -1,50 +1,15 @@
 import { cors, json } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
+import {
+  FAR_FEE, FAR_FREE_OVER, FAR_MILES, MIN_ORDER, SMALL_ORDER_FEE, SMALL_ORDER_LIMIT,
+  buyerAddress, deliveryDistance, readAddress, text
+} from '../_shared/delivery.ts';
 
 // POST { lines: [{ id, qty }], pickup: 'YYYY-MM-DD', address?: { street, city, zip }, billing?: string, returnUrl }
 //   -> { url } for Square-hosted checkout.
-// The date must be in the shared schedule; its type decides market pick-up vs delivery.
+// The date must be in the shared schedule and still open; its type decides market pick-up vs delivery.
 // Prices always come from Square via the variation id, never from the browser.
-
-// Order rules (amounts in cents).
-const MIN_ORDER = 1500;
-const SMALL_ORDER_FEE = 500; // delivery orders under SMALL_ORDER_LIMIT
-const SMALL_ORDER_LIMIT = 1500;
-const FAR_MILES = 10;
-const MAX_MILES = 20; // reaches St. Helena (about 16 miles) and Sonoma (about 6 miles), but not Calistoga (about 23 miles)
-const FAR_FEE = 1500;
-const FAR_FREE_OVER = 5000;
-const BAKERY = { lat: 38.30168, lon: -122.34492 }; // 1132 Estates Dr, Napa, CA 94558
-
-const text = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
-
-type Point = { lat: number; lon: number };
-
-// US Census geocoder first (reliable from servers), OpenStreetMap as a fallback.
-async function geocode(q: string): Promise<Point | null> {
-  try {
-    const res = await fetch(`https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?benchmark=Public_AR_Current&format=json&address=${encodeURIComponent(q)}`);
-    const hit = (await res.json())?.result?.addressMatches?.[0];
-    if (hit) return { lat: Number(hit.coordinates.y), lon: Number(hit.coordinates.x) };
-  } catch { /* try the fallback */ }
-  try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`, {
-      headers: { 'User-Agent': 'ollies-artisan-checkout/1.0 (olliesbread@gmail.com)' }
-    });
-    const hit = (await res.json())?.[0];
-    if (hit) return { lat: Number(hit.lat), lon: Number(hit.lon) };
-  } catch { /* not found */ }
-  return null;
-}
-
-// Straight-line distance in miles.
-function miles(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
-  const r = (x: number) => x * Math.PI / 180;
-  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lon - a.lon) / 2) ** 2;
-  return 3958.8 * 2 * Math.asin(Math.sqrt(h));
-}
-
 Deno.serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
@@ -58,13 +23,11 @@ Deno.serve(async req => {
   }
 
   const slot = upcoming().find(s => s.date === pickup);
-  if (!slot) return json({ ok: false, error: 'Invalid date' }, 400);
+  if (!slot) return json({ ok: false, error: 'Orders for that date are closed. Please choose another date.' }, 400);
   const delivery = slot.type === 'delivery';
 
-  const street = text(d.address?.street, 150), city = text(d.address?.city, 80), zip = text(d.address?.zip, 10);
-  if (delivery && (!street || !city || !/^\d{5}$/.test(zip))) {
-    return json({ ok: false, error: 'Please enter your full delivery address.' }, 400);
-  }
+  const address = delivery ? readAddress(d.address) : null;
+  if (typeof address === 'string') return json({ ok: false, error: address }, 400);
 
   let redirect: string | undefined;
   try { redirect = new URL(String(d.returnUrl)).origin + '/preorder.html?order=thanks'; } catch { /* no redirect */ }
@@ -80,13 +43,9 @@ Deno.serve(async req => {
 
     let fee = 0;
     let feeLabel = '';
-    let address = '';
-    if (delivery) {
-      address = `${street}, ${city}, CA ${zip}`;
-      const to = await geocode(address);
-      if (!to) return json({ ok: false, error: 'We couldn’t find that address. Please check it or call (707) 321-1778.' }, 400);
-      const away = miles(BAKERY, to);
-      if (away > MAX_MILES) return json({ ok: false, error: 'Sorry, that address is outside our delivery area (Napa, Sonoma and St. Helena). Please call (707) 321-1778.' }, 400);
+    if (address) {
+      const away = await deliveryDistance(address);
+      if (typeof away === 'string') return json({ ok: false, error: away }, 400);
       if (away > FAR_MILES) {
         if (subtotal < FAR_FREE_OVER) { fee = FAR_FEE; feeLabel = 'Delivery fee (over 10 miles)'; }
       } else if (subtotal < SMALL_ORDER_LIMIT) {
@@ -95,8 +54,8 @@ Deno.serve(async req => {
     }
 
     const metadata: Record<string, string> = { pickup, fulfillment: delivery ? 'delivery' : 'pickup' };
-    if (delivery) {
-      metadata.delivery_address = address;
+    if (address) {
+      metadata.delivery_address = address.full;
       const billing = text(d.billing, 200);
       if (billing) metadata.billing_address = billing;
     }
@@ -113,10 +72,8 @@ Deno.serve(async req => {
           metadata
         },
         checkout_options: { redirect_url: redirect, ask_for_shipping_address: delivery },
-        ...(delivery ? {
-          pre_populated_data: { buyer_address: { address_line_1: street, locality: city, administrative_district_level_1: 'CA', postal_code: zip, country: 'US' } }
-        } : {}),
-        payment_note: delivery ? `${label} – ${address}${metadata.billing_address ? ` – Billing: ${metadata.billing_address}` : ''}`.slice(0, 500) : label
+        ...(address ? { pre_populated_data: { buyer_address: buyerAddress(address) } } : {}),
+        payment_note: address ? `${label} – ${address.full}${metadata.billing_address ? ` – Billing: ${metadata.billing_address}` : ''}`.slice(0, 500) : label
       }
     });
     return json({ ok: true, url: data.payment_link.url });
