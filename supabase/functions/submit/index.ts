@@ -16,9 +16,31 @@ Deno.serve(async req => {
   const supabase = db();
   try {
     if (d.type === 'Mailing list signup') {
-      const { error } = await supabase.from('subscribers')
-        .upsert({ email: email.toLowerCase() }, { onConflict: 'email', ignoreDuplicates: true });
+      const { data, error } = await supabase.from('subscribers')
+        .upsert({ email: email.toLowerCase() }, { onConflict: 'email', ignoreDuplicates: true })
+        .select();
       if (error) throw error;
+      // Only brand-new signups get the welcome email, so resubmitting the form can't spam an inbox.
+      if (data?.length) {
+        await sendMail({
+          to: email,
+          replyTo: OWNER,
+          subject: "You're on the list! | Ollie's Artisan Baking Co.",
+          text: [
+            "Thanks for joining the Ollie's mailing list!",
+            '',
+            "We'll send you the latest from our bakery in Napa, including our pizza pop-up dates and what's fresh for pre-order.",
+            '',
+            'Pre-order bread and bagels: https://www.olliespizzabakingco.com/preorder.html',
+            '',
+            "Didn't sign up, or want off the list? Just reply to this email and we'll remove you.",
+            '',
+            "Ollie's Artisan Baking Co.",
+            'Napa, California',
+            '(707) 321-1778'
+          ].join('\n')
+        }).catch(err => console.error(err));
+      }
       return json({ ok: true });
     }
 
