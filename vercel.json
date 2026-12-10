@@ -1,4 +1,13 @@
 {
+  "images": {
+    "sizes": [256, 384, 640],
+    "qualities": [75],
+    "formats": ["image/webp"],
+    "minimumCacheTTL": 31536000,
+    "remotePatterns": [
+      { "protocol": "https", "hostname": "items-images-production.s3.us-west-2.amazonaws.com" }
+    ]
+  },
   "redirects": [
     { "source": "/bagels", "destination": "/preorder.html", "permanent": true },
     { "source": "/bagels.html", "destination": "/preorder.html", "permanent": true }

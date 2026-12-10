@@ -165,12 +165,16 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
   }
 });
 
+// Square serves multi-megabyte originals, so on Vercel they go through its image resizer (falling back to the original).
+const LOCAL = /^(localhost|127\.)/.test(location.hostname);
+const shrink = u => LOCAL ? u : `/_vercel/image?url=${encodeURIComponent(u)}&w=640&q=75`;
+
 function card(item) {
   const options = item.variations;
   const multi = options.length > 1;
   const first = options.find(v => !v.soldOut) ?? options[0];
   const img = item.image
-    ? `<img src="${esc(item.image)}" alt="${esc(item.name)}" loading="lazy">`
+    ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(item.image)}'">`
     : '<div class="ph" aria-hidden="true"></div>';
   return `<article class="product reveal in">${img}<div class="body">
     <div class="row"><h3>${esc(item.name)}</h3><span class="price">${multi ? 'From ' : ''}${money(Math.min(...options.map(v => v.price)))}</span></div>
