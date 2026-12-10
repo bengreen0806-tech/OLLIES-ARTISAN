@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Ollies Artisan Baking Co. website",
   "scripts": {
-    "dev": "live-server --port=3000 --open=. --watch=*.html,styles.css,site.js,form.js,images"
+    "dev": "live-server --port=3000 --open=. --watch=*.html,styles.css,site.js,form.js,shop.js,subscribe.js,images"
   },
   "devDependencies": {
     "live-server": "^1.2.2"
