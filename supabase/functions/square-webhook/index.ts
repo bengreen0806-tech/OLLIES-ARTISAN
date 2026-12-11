@@ -25,7 +25,7 @@ const day = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso)
 
 const addr = (a: any) => a ? [a.address_line_1, a.address_line_2, a.locality, a.administrative_district_level_1, a.postal_code].filter(Boolean).join(', ') : '';
 
-async function notify(payment: any) {
+async function notify(payment: any, opts: { customer: boolean; to?: string; resend?: boolean } = { customer: true }) {
   const { order } = await square(`/v2/orders/${payment.order_id}`);
   // Only orders created by the website carry this metadata; market POS sales are ignored.
   const meta = order.metadata ?? {};
@@ -76,15 +76,51 @@ async function notify(payment: any) {
     replyTo: payment.buyer_email_address,
     subject: `New order: ${delivery ? 'Delivery' : 'Market pick-up'}${when ? ` ${when}` : ''} – ${money(payment.total_money?.amount)}${name ? ` – ${name}` : ''}`,
     text,
-    idempotencyKey: `order-${order.id}`
+    // A manual re-send needs a fresh key, because Resend rejects a reused key with different content.
+    idempotencyKey: `order-${order.id}${opts.resend ? `-${Date.now()}` : ''}`
   });
+
+  // Confirmation to the customer, which lists what they ordered (Square's receipt only shows the total).
+  const to = opts.to ?? payment.buyer_email_address;
+  if (opts.customer && to) {
+    const first = name.split(' ')[0];
+    const isOrder = Boolean(meta.pickup);
+    const how = delivery
+      ? [`We'll deliver on ${when}${address ? ` to:\n  ${address}` : ''}.`, "Deliveries are made during a window on that day. If you'd like a specific time, just reply to this email and we'll do our best."]
+      : [`Pick up at our booth at the Napa Farmers Market on ${when}, 8am to 12pm.`, 'Items not collected by the close of market are donated.'];
+    await sendMail({
+      to,
+      replyTo: OWNER,
+      subject: isOrder ? `Your Ollie's order is confirmed – ${when}` : "Your Ollie's bread subscription is confirmed",
+      text: [
+        `Hi${first ? ` ${first}` : ''},`,
+        '',
+        isOrder ? "Thank you for your order! Here's what we'll have ready for you." : 'Thank you for subscribing! Here is what is in your box.',
+        '',
+        ...(isOrder ? [kind === 'DELIVERY' ? 'DELIVERY' : 'MARKET PICK-UP', ...how, ''] : [`${order.ticket_name ?? 'Bread subscription'}`, delivery ? 'We will deliver your box to the address you gave us.' : 'Collect your box at the Napa Farmers Market.', '']),
+        'Your order:',
+        ...lines,
+        ...fees,
+        `Total paid: ${money(payment.total_money?.amount)}`,
+        '',
+        isOrder ? '' : 'You can skip or cancel any time by replying to this email or calling us. Changes apply from your next billing date.',
+        'Questions or changes? Just reply to this email or call (707) 321-1778.',
+        '',
+        "Ollie's Artisan Baking Co.",
+        'Napa, California',
+        'https://www.olliespizzabakingco.com'
+      ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n'),
+      idempotencyKey: `customer-${order.id}${opts.to ? `-${opts.to}` : ''}${opts.resend ? `-${Date.now()}` : ''}`
+    });
+  }
   return true;
 }
 
 Deno.serve(async req => {
   if (req.method !== 'POST') return json({ ok: false }, 405);
 
-  // Re-send the email for an order that was missed: POST ?order=<square order id> with x-admin-secret.
+  // Re-send the owner email for an order that was missed: POST ?order=<square order id> with x-admin-secret.
+  // Add &customer=1 to also re-send the customer's confirmation, or &customer=<email> to send a preview of it to that address.
   const resend = new URL(req.url).searchParams.get('order');
   if (resend) {
     const secret = Deno.env.get('ADMIN_SECRET');
@@ -92,7 +128,8 @@ Deno.serve(async req => {
     try {
       const { order } = await square(`/v2/orders/${resend}`);
       const { payment } = await square(`/v2/payments/${order.tenders?.[0]?.payment_id}`);
-      return json({ ok: true, sent: await notify(payment) });
+      const c = new URL(req.url).searchParams.get('customer') ?? '';
+      return json({ ok: true, sent: await notify(payment, { customer: c === '1' || c.includes('@'), to: c.includes('@') ? c : undefined, resend: true }) });
     } catch (err) {
       console.error(err);
       return json({ ok: false }, 500);
