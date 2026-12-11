@@ -14,3 +14,6 @@ verify_jwt = false
 
 [functions.subscribe]
 verify_jwt = false
+
+[functions.square-webhook]
+verify_jwt = false

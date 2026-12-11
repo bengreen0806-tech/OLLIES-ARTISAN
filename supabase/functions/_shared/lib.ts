@@ -31,10 +31,15 @@ export const json = (body: unknown, status = 200) =>
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically in Edge Functions.
 export const db = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
-export async function sendMail(m: { to: string; subject: string; text: string; replyTo?: string }) {
+// idempotencyKey makes Resend ignore a repeat send of the same message (e.g. a retried webhook).
+export async function sendMail(m: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }) {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
-    headers: { Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`, 'Content-Type': 'application/json' },
+    headers: {
+      Authorization: `Bearer ${Deno.env.get('RESEND_API_KEY')}`,
+      'Content-Type': 'application/json',
+      ...(m.idempotencyKey ? { 'Idempotency-Key': m.idempotencyKey } : {})
+    },
     body: JSON.stringify({ from: FROM, to: m.to, subject: m.subject, text: m.text, reply_to: m.replyTo })
   });
   if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
