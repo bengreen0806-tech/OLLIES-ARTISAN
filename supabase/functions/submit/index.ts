@@ -77,6 +77,39 @@ serve(async req => {
         ['Details', row.details]
       ].map(([label, v]) => `${label}: ${v ?? 'Not provided'}`).join('\n')
     }).catch(err => console.error(err));
+
+    // Confirmation to the person who inquired, with a copy of what they sent.
+    const popup = type === 'pizza_popup';
+    const prettyDate = row.event_date
+      ? new Date(row.event_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
+      : null;
+    const first = name.split(' ')[0];
+    await sendMail({
+      to: email,
+      replyTo: OWNER,
+      subject: popup ? "We got your pizza pop-up inquiry | Ollie's Artisan Baking Co." : "We got your event inquiry | Ollie's Artisan Baking Co.",
+      text: [
+        `Hi ${first},`,
+        '',
+        popup
+          ? "Thank you for your pizza pop-up inquiry! We've got your details and will get back to you soon to confirm the date and talk through the menu."
+          : "Thank you for your event inquiry! We've got your details and will be in touch soon.",
+        '',
+        "Here's a copy of what you sent us:",
+        ...(prettyDate ? [`  Event date: ${prettyDate}`] : []),
+        ...(row.event_time ? [`  Event time: ${row.event_time}`] : []),
+        ...(row.guests ? [`  Guests: ${row.guests}`] : []),
+        ...(row.phone ? [`  Phone: ${row.phone}`] : []),
+        `  Details: ${row.details}`,
+        '',
+        'This is not a booking yet. We will confirm the date and details with you directly.',
+        'Need to add or change something? Just reply to this email or call (707) 321-1778.',
+        '',
+        "Ollie's Artisan Baking Co.",
+        'Napa, California',
+        'https://www.olliespizzabakingco.com'
+      ].join('\n')
+    }).catch(err => console.error(err));
     return json({ ok: true });
   } catch (err) {
     console.error(err);
