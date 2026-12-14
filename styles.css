@@ -244,6 +244,8 @@ h1 em, h2 em, h3 em { font-style: italic; font-weight: 400; color: inherit; }
 }
 .contact-form input:focus, .contact-form textarea:focus { outline: none; border-color: var(--ink); }
 .contact-form button { justify-self: start; }
+.req { margin-left: 4px; color: var(--accent); font-weight: 600; }
+.req-key { margin: -4px 0 -6px; font: 400 0.85rem var(--font); letter-spacing: 0; color: var(--muted); }
 .sub-items { border: 1px solid var(--line); border-radius: var(--wobble); background: var(--card); padding: 8px 20px 12px; min-width: 0; }
 .sub-items legend { padding: 0 8px; font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
 .sub-row { display: grid; grid-template-columns: 1fr auto 84px; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }

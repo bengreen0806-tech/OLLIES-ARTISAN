@@ -76,16 +76,17 @@
         <div class="form-card reveal">
           <form class="contact-form" data-mailto="Special event inquiry">
             <div class="two">
-              <label>Name<input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
-              <label>Email<input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
+              <label><span>Name<span class="req" aria-hidden="true">*</span></span><input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
+              <label><span>Email<span class="req" aria-hidden="true">*</span></span><input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
             </div>
             <div class="two">
               <label>Event date (optional)<input type="date" name="date" data-label="Event date"></label>
               <label>Event time (optional)<input type="time" name="time" data-label="Event time"></label>
             </div>
             <label>Phone (optional)<input type="tel" name="phone" data-label="Phone" autocomplete="tel" maxlength="50"></label>
-            <label>Tell us about your event<textarea name="message" data-label="Event details" rows="5" maxlength="5000"></textarea></label>
+            <label><span>Tell us about your event<span class="req" aria-hidden="true">*</span></span><textarea name="message" data-label="Event details" rows="5" maxlength="5000" required></textarea></label>
             <input type="text" name="nickname" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <p class="req-key"><span class="req" aria-hidden="true">*</span> Required field</p>
             <button type="submit" class="btn-primary">Send inquiry <span aria-hidden="true">&rarr;</span></button>
             <p class="form-status" role="status" aria-live="polite"></p>
           </form>

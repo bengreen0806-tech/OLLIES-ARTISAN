@@ -25,13 +25,16 @@ document.querySelectorAll('form[data-mailto]').forEach(form => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ type, ...fields })
       });
+      if (res.status === 400) throw new Error('invalid');
       if (!res.ok) throw new Error(res.status);
       form.reset();
       if (status) status.textContent = type === 'Mailing list signup'
         ? "You're on the list. Thank you!"
         : "Thanks! We got your inquiry and will be in touch soon.";
     } catch (err) {
-      if (status) status.textContent = `Something went wrong. Please email us at ${INBOX}.`;
+      if (status) status.textContent = err.message === 'invalid'
+        ? 'Please fill in all the required fields and try again.'
+        : `Something went wrong. Please email us at ${INBOX}.`;
     } finally {
       if (button) button.disabled = false;
     }

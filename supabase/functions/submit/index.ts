@@ -45,13 +45,19 @@ serve(async req => {
     if (!type || !name) return json({ ok: false }, 400);
     const guests = parseInt(String(d.guests), 10);
     const date = String(d.date ?? '');
+    const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+    const details = str(d.message, 5000);
+    // The page marks these required; enforce it here too so a blank inquiry can never be emailed.
+    if (!details || (type === 'pizza_popup' && (!validDate || !Number.isFinite(guests) || guests < 1))) {
+      return json({ ok: false, error: 'Please fill in all required fields.' }, 400);
+    }
     const row = {
       type, name, email,
       phone: str(d.phone, 50),
-      event_date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
+      event_date: validDate ? date : null,
       event_time: str(d.time, 20),
       guests: Number.isFinite(guests) ? guests : null,
-      details: str(d.message, 5000)
+      details
     };
     const { error } = await supabase.from('inquiries').insert(row);
     if (error) throw error;

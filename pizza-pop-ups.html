@@ -92,16 +92,17 @@
         <div class="form-card reveal">
           <form class="contact-form" data-mailto="Pizza pop-up inquiry">
             <div class="two">
-              <label>Name<input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
-              <label>Email<input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
+              <label><span>Name<span class="req" aria-hidden="true">*</span></span><input type="text" name="name" data-label="Name" autocomplete="name" maxlength="200" required></label>
+              <label><span>Email<span class="req" aria-hidden="true">*</span></span><input type="email" name="email" data-label="Email" autocomplete="email" maxlength="254" required></label>
             </div>
             <div class="two">
-              <label>Event date<input type="date" name="date" data-label="Event date"></label>
-              <label>Number of guests<input type="number" name="guests" data-label="Guests" min="1" max="2000" inputmode="numeric"></label>
+              <label><span>Event date<span class="req" aria-hidden="true">*</span></span><input type="date" name="date" data-label="Event date" required></label>
+              <label><span>Number of guests<span class="req" aria-hidden="true">*</span></span><input type="number" name="guests" data-label="Guests" min="1" max="2000" inputmode="numeric" required></label>
             </div>
             <label>Phone (optional)<input type="tel" name="phone" data-label="Phone" autocomplete="tel" maxlength="50"></label>
-            <label>What kind of pizza would you like?<textarea name="message" data-label="Pizza and event details" rows="4" maxlength="5000"></textarea></label>
+            <label><span>What kind of pizza would you like?<span class="req" aria-hidden="true">*</span></span><textarea name="message" data-label="Pizza and event details" rows="4" maxlength="5000" required></textarea></label>
             <input type="text" name="nickname" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+            <p class="req-key"><span class="req" aria-hidden="true">*</span> Required field</p>
             <button type="submit" class="btn-primary">Send inquiry <span aria-hidden="true">&rarr;</span></button>
             <p class="form-status" role="status" aria-live="polite"></p>
           </form>
