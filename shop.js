@@ -186,7 +186,7 @@ function card(item) {
     </div></div></article>`;
 }
 
-// In-person-only items from the Square "Market Preview" category: grouped by category, no cart.
+// In-person-only items from the Square "Market Preview" category: no cart or category headings.
 function previewCard(item) {
   const img = item.image
     ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(item.image)}'">`
@@ -198,10 +198,7 @@ function previewCard(item) {
 function renderPreview(list) {
   const host = document.querySelector('[data-preview]');
   if (!host || !list?.length) return;
-  const groups = new Map();
-  list.forEach(i => groups.set(i.category, [...(groups.get(i.category) ?? []), i]));
-  host.innerHTML = [...groups].map(([name, group]) =>
-    `<h3 class="group-sub" style="font-weight:600">${esc(name)}</h3><div class="products">${group.map(previewCard).join('')}</div>`).join('');
+  host.innerHTML = `<div class="products">${list.map(previewCard).join('')}</div>`;
 }
 
 async function init() {
