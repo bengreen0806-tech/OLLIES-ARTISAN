@@ -20,9 +20,14 @@ serve(async req => {
     // rest of the point-of-sale menu never appears on the site.
     const shopName = (Deno.env.get('SHOP_CATEGORY') ?? 'Website Shop').toLowerCase();
     const shopIds = new Set([...categories].filter(([, n]) => String(n).toLowerCase() === shopName).map(([id]) => id));
+    // Items in the preview category (default "Farmers Market Preview") are listed on the site as in-person only, with no cart.
+    const previewName = (Deno.env.get('PREVIEW_CATEGORY') ?? 'Farmers Market Preview').toLowerCase();
+    const previewIds = new Set([...categories].filter(([, n]) => String(n).toLowerCase() === previewName).map(([id]) => id));
+    const groupIds = new Set([...shopIds, ...previewIds]);
     const itemCats = (d: any): string[] => (d.categories ?? []).map((c: any) => c.id).concat(d.category_id ? [d.category_id] : []);
-    const items = objects.filter(o => o.type === 'ITEM' && !o.is_deleted && !o.item_data?.is_archived
-      && itemCats(o.item_data).some(id => shopIds.has(id)));
+    const live = objects.filter(o => o.type === 'ITEM' && !o.is_deleted && !o.item_data?.is_archived);
+    const items = live.filter(o => itemCats(o.item_data).some(id => shopIds.has(id)));
+    const previewItems = live.filter(o => itemCats(o.item_data).some(id => previewIds.has(id)));
 
     const variationIds = items.flatMap(i => (i.item_data.variations ?? []).map((v: any) => v.id));
     const stock = new Map<string, number>();
@@ -36,7 +41,7 @@ serve(async req => {
 
     const out = items.map(i => {
       const d = i.item_data;
-      const catId = itemCats(d).find(id => !shopIds.has(id));
+      const catId = itemCats(d).find(id => !groupIds.has(id));
       return {
         id: i.id,
         name: d.name,
@@ -55,7 +60,20 @@ serve(async req => {
       };
     }).filter(i => i.variations.length);
 
-    return new Response(JSON.stringify({ ok: true, items: out, schedule: upcoming() }), {
+    const preview = previewItems.map(i => {
+      const d = i.item_data;
+      const prices = (d.variations ?? []).map((v: any) => v.item_variation_data?.price_money?.amount).filter((n: any) => n != null);
+      return {
+        name: d.name,
+        description: d.description_plaintext ?? d.description ?? '',
+        category: categories.get(itemCats(d).find(id => !groupIds.has(id))) ?? 'Other',
+        image: images.get(d.image_ids?.[0]) ?? null,
+        price: prices.length ? Math.min(...prices) : null,
+        from: prices.length > 1
+      };
+    });
+
+    return new Response(JSON.stringify({ ok: true, items: out, preview, schedule: upcoming() }), {
       headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
     });
   } catch (err) {
