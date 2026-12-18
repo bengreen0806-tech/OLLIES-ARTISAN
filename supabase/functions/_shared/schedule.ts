@@ -1,7 +1,8 @@
 // The one place to edit order dates. type: 'market' = Napa Farmers Market pick-up,
 // 'delivery' = home delivery (the cart asks for the address). Past dates drop off automatically.
 export const SCHEDULE: { date: string; type: 'market' | 'delivery' }[] = [
-  { date: '2026-12-15', type: 'market' }
+  { date: '2026-12-22', type: 'market' },
+  { date: '2026-12-24', type: 'delivery' }
 ];
 
 // Orders must be placed at least 24 hours ahead: they close at this hour (Pacific time, 24h) on the day before,
