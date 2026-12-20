@@ -39,7 +39,7 @@ serve(async req => {
     const prices = new Map<string, number>((found.objects ?? []).map((o: any) => [o.id, Number(o.item_variation_data?.price_money?.amount ?? 0)]));
     if (ids.some(id => !prices.get(id))) return json({ ok: false, error: 'Item unavailable' }, 400);
     const subtotal = lines.reduce((s: number, l: { id: string; qty: number }) => s + prices.get(l.id)! * l.qty, 0);
-    if (subtotal < MIN_ORDER) return json({ ok: false, error: 'The minimum order is $15.00.' }, 400);
+    if (delivery && subtotal < MIN_ORDER) return json({ ok: false, error: 'The minimum delivery order is $15.00.' }, 400);
 
     let fee = 0;
     let feeLabel = '';

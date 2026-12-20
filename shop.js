@@ -25,7 +25,7 @@ function add(id) {
 }
 
 // Order dates come from the catalog response (see supabase/functions/_shared/schedule.ts).
-const MIN_ORDER = 1500; // keep in sync with supabase/functions/checkout/index.ts
+const MIN_ORDER = 1500; // delivery only; keep in sync with supabase/functions/checkout/index.ts
 const NOTES = {
   market: 'Napa Farmers Market pick-up, 8am&ndash;12pm. Order at least 24 hours ahead (by 8am the day before). Items not collected by close of market are donated.',
   delivery: 'Home delivery between 8am&ndash;1pm within Napa, Sonoma and St. Helena. Order at least 24 hours ahead (by 8am the day before). Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee, free on orders of $50 or more.'
@@ -82,7 +82,7 @@ const showNote = () => {
   noteEl.innerHTML = slot ? NOTES[slot.type] : 'No order dates are open right now. Please call (707) 321-1778.';
   deliveryEl.hidden = !isDelivery();
 };
-pickupSel.addEventListener('change', showNote);
+pickupSel.addEventListener('change', () => { showNote(); renderCart(); });
 function setSchedule(list) {
   schedule = list;
   pickupSel.innerHTML = list.map(s => {
@@ -110,7 +110,7 @@ function renderCart() {
   drawer.querySelector('.cart-total b').textContent = money(total);
   drawer.querySelector('.cart-clear').hidden = !cart.length;
   const status = drawer.querySelector('.cart-status');
-  const short = cart.length && total < MIN_ORDER;
+  const short = cart.length && isDelivery() && total < MIN_ORDER;
   if (short) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
   else if (status.dataset.min) status.textContent = '';
   status.dataset.min = short ? '1' : '';
