@@ -1,4 +1,4 @@
-import { json, OWNER, sendMail } from '../_shared/lib.ts';
+import { db, json, OWNER, sendMail } from '../_shared/lib.ts';
 import { square } from '../_shared/square.ts';
 
 // Square webhook: when an order placed through the website is paid, email the owner the full order
@@ -24,12 +24,26 @@ const day = (iso: string) => /^\d{4}-\d{2}-\d{2}$/.test(iso)
   : iso;
 
 const addr = (a: any) => a ? [a.address_line_1, a.address_line_2, a.locality, a.administrative_district_level_1, a.postal_code].filter(Boolean).join(', ') : '';
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-async function notify(payment: any, opts: { customer: boolean; to?: string; resend?: boolean } = { customer: true }) {
+async function notify(payment: any) {
   const { order } = await square(`/v2/orders/${payment.order_id}`);
   // Only orders created by the website carry this metadata; market POS sales are ignored.
   const meta = order.metadata ?? {};
-  if (!meta.fulfillment) return false;
+  if (!['delivery', 'pickup', 'market'].includes(meta.fulfillment)) return false;
+
+  const supabase = db();
+  const { data: settings, error: settingsError } = await supabase
+    .from('order_email_settings').select('enabled_after').eq('id', true).single();
+  if (settingsError) throw settingsError;
+  const orderCreatedAt = Date.parse(order.created_at ?? '');
+  const enabledAfter = Date.parse(settings.enabled_after);
+  if (!Number.isFinite(orderCreatedAt) || !Number.isFinite(enabledAfter)) {
+    throw new Error(`Invalid order or email activation timestamp for Square order ${order.id}`);
+  }
+  if (orderCreatedAt <= enabledAfter) return false;
+
   const ship = (order.fulfillments ?? []).find((f: any) => f.shipment_details)?.shipment_details;
   let name = ship?.recipient?.display_name ?? '';
   let phone = ship?.recipient?.phone_number ?? payment.buyer_phone_number ?? '';
@@ -71,24 +85,53 @@ async function notify(payment: any, opts: { customer: boolean; to?: string; rese
     `Square order: https://app.squareup.com/dashboard/orders/overview/${order.id}`
   ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n');
 
-  await sendMail({
+  const sendOnce = async (recipient: 'owner' | 'customer', message: Parameters<typeof sendMail>[0]) => {
+    const { data: claim, error: claimError } = await supabase.rpc('claim_order_email', {
+      p_order_id: order.id, p_recipient: recipient, p_message: message
+    }).single();
+    if (claimError) throw claimError;
+    if (!isRecord(claim) || typeof claim.status !== 'string') {
+      throw new Error(`Invalid order email claim: ${order.id} (${recipient})`);
+    }
+    if (claim.status === 'sent') return;
+    if (claim.status !== 'claimed') {
+      throw new Error(`Order email ${claim.status}: ${order.id} (${recipient})`);
+    }
+    const saved = claim.message;
+    if (!isRecord(saved) || typeof saved.to !== 'string' || typeof saved.subject !== 'string' ||
+        typeof saved.text !== 'string' || typeof saved.idempotencyKey !== 'string' ||
+        (saved.replyTo !== undefined && typeof saved.replyTo !== 'string') || typeof claim.claim_id !== 'string') {
+      throw new Error(`Invalid saved order email: ${order.id} (${recipient})`);
+    }
+    await sendMail({
+      to: saved.to, subject: saved.subject, text: saved.text,
+      replyTo: saved.replyTo, idempotencyKey: saved.idempotencyKey
+    });
+    const { data: updated, error: updateError } = await supabase.from('order_email_notifications')
+      .update({ sent_at: new Date().toISOString() })
+      .eq('square_order_id', order.id).eq('recipient', recipient).eq('claim_id', claim.claim_id)
+      .select('square_order_id').maybeSingle();
+    if (updateError) throw updateError;
+    if (!updated) throw new Error(`Order email claim expired before completion: ${order.id} (${recipient})`);
+  };
+
+  await sendOnce('owner', {
     to: OWNER,
     replyTo: payment.buyer_email_address,
     subject: `New order: ${delivery ? 'Delivery' : 'Market pick-up'}${when ? ` ${when}` : ''} – ${money(payment.total_money?.amount)}${name ? ` – ${name}` : ''}`,
     text,
-    // A manual re-send needs a fresh key, because Resend rejects a reused key with different content.
-    idempotencyKey: `order-${order.id}${opts.resend ? `-${Date.now()}` : ''}`
+    idempotencyKey: `order-${order.id}`
   });
 
   // Confirmation to the customer, which lists what they ordered (Square's receipt only shows the total).
-  const to = opts.to ?? payment.buyer_email_address;
-  if (opts.customer && to) {
+  const to = payment.buyer_email_address;
+  if (to) {
     const first = name.split(' ')[0];
     const isOrder = Boolean(meta.pickup);
     const how = delivery
       ? [`We'll deliver on ${when}${address ? ` to:\n  ${address}` : ''}.`, "Deliveries are made during a window on that day. If you'd like a specific time, just reply to this email and we'll do our best."]
       : [`Pick up at our booth at the Napa Farmers Market on ${when}, 8am to 12pm.`, 'Items not collected by the close of market are donated.'];
-    await sendMail({
+    await sendOnce('customer', {
       to,
       replyTo: OWNER,
       subject: isOrder ? `Your Ollie's order is confirmed – ${when}` : "Your Ollie's bread subscription is confirmed",
@@ -110,7 +153,7 @@ async function notify(payment: any, opts: { customer: boolean; to?: string; rese
         'Napa, California',
         'https://www.olliespizzabakingco.com'
       ].filter((l, i, a) => !(l === '' && a[i - 1] === '')).join('\n'),
-      idempotencyKey: `customer-${order.id}${opts.to ? `-${opts.to}` : ''}${opts.resend ? `-${Date.now()}` : ''}`
+      idempotencyKey: `customer-${order.id}`
     });
   }
   return true;
@@ -118,23 +161,6 @@ async function notify(payment: any, opts: { customer: boolean; to?: string; rese
 
 Deno.serve(async req => {
   if (req.method !== 'POST') return json({ ok: false }, 405);
-
-  // Re-send the owner email for an order that was missed: POST ?order=<square order id> with x-admin-secret.
-  // Add &customer=1 to also re-send the customer's confirmation, or &customer=<email> to send a preview of it to that address.
-  const resend = new URL(req.url).searchParams.get('order');
-  if (resend) {
-    const secret = Deno.env.get('ADMIN_SECRET');
-    if (!secret || req.headers.get('x-admin-secret') !== secret) return json({ ok: false }, 401);
-    try {
-      const { order } = await square(`/v2/orders/${resend}`);
-      const { payment } = await square(`/v2/payments/${order.tenders?.[0]?.payment_id}`);
-      const c = new URL(req.url).searchParams.get('customer') ?? '';
-      return json({ ok: true, sent: await notify(payment, { customer: c === '1' || c.includes('@'), to: c.includes('@') ? c : undefined, resend: true }) });
-    } catch (err) {
-      console.error(err);
-      return json({ ok: false }, 500);
-    }
-  }
 
   const body = await req.text();
   if (!(await validSignature(body, req.headers.get('x-square-hmacsha256-signature') ?? ''))) return json({ ok: false }, 401);

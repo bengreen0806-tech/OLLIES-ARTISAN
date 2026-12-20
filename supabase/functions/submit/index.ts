@@ -1,12 +1,14 @@
-import { cors, db, json, OWNER, sendMail, serve } from '../_shared/lib.ts';
+import { cors, db, isAllowedOrigin, json, OWNER, sendMail, serve } from '../_shared/lib.ts';
 
 const TYPES: Record<string, string> = { 'Pizza pop-up inquiry': 'pizza_popup', 'Special event inquiry': 'special_event' };
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const str = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
+  if (!isAllowedOrigin(req.headers.get('origin'))) return json({ ok: false }, 403);
 
   let d: Record<string, unknown>;
   try { d = await req.json(); } catch { return json({ ok: false }, 400); }
@@ -43,6 +45,10 @@ serve(async req => {
     const type = TYPES[d.type as string];
     const name = str(d.name, 200);
     if (!type || !name) return json({ ok: false }, 400);
+    if (d.submissionId !== undefined && (typeof d.submissionId !== 'string' || !UUID_RE.test(d.submissionId))) {
+      return json({ ok: false, error: 'Invalid submission' }, 400);
+    }
+    const submissionId = typeof d.submissionId === 'string' ? d.submissionId : crypto.randomUUID();
     const guests = parseInt(String(d.guests), 10);
     const date = String(d.date ?? '');
     const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
@@ -59,24 +65,39 @@ serve(async req => {
       guests: Number.isFinite(guests) ? guests : null,
       details
     };
-    const { error } = await supabase.from('inquiries').insert(row);
+    const { error } = await supabase.from('inquiries').insert({ ...row, submission_id: submissionId });
+    if (error?.code === '23505') {
+      const { data: existing, error: lookupError } = await supabase.from('inquiries')
+        .select('owner_notified_at').eq('submission_id', submissionId).single();
+      if (lookupError) throw lookupError;
+      return existing.owner_notified_at
+        ? json({ ok: true, duplicate: true })
+        : json({ ok: false, error: 'Inquiry saved, but notification is not confirmed' }, 503);
+    }
     if (error) throw error;
 
-    // The inquiry is already saved; a failed notification shouldn't fail the request.
-    await sendMail({
-      to: OWNER,
-      replyTo: email,
-      subject: `New ${d.type} from ${name}`,
-      text: [
-        ['Name', row.name],
-        ['Email', row.email],
-        ['Phone', row.phone],
-        ['Event date', row.event_date],
-        ['Event time', row.event_time],
-        ['Guests', row.guests],
-        ['Details', row.details]
-      ].map(([label, v]) => `${label}: ${v ?? 'Not provided'}`).join('\n')
-    }).catch(err => console.error(err));
+    try {
+      await sendMail({
+        to: OWNER,
+        replyTo: email,
+        subject: `New ${d.type} from ${name}`,
+        text: [
+          ['Name', row.name],
+          ['Email', row.email],
+          ['Phone', row.phone],
+          ['Event date', row.event_date],
+          ['Event time', row.event_time],
+          ['Guests', row.guests],
+          ['Details', row.details]
+        ].map(([label, v]) => `${label}: ${v ?? 'Not provided'}`).join('\n')
+      });
+    } catch (err) {
+      console.error('Inquiry notification failed', err);
+      return json({ ok: false, error: 'Inquiry saved, but notification is not confirmed' }, 503);
+    }
+    const { error: updateError } = await supabase.from('inquiries')
+      .update({ owner_notified_at: new Date().toISOString() }).eq('submission_id', submissionId);
+    if (updateError) throw updateError;
 
     // Confirmation to the person who inquired, with a copy of what they sent.
     const popup = type === 'pizza_popup';

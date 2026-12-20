@@ -9,6 +9,7 @@ const FROM = Deno.env.get('MAIL_FROM') ?? "Ollie's Artisan <onboarding@resend.de
 const ALLOWED = (Deno.env.get('ALLOWED_ORIGINS') ??
   'https://www.olliespizzabakingco.com,https://olliespizzabakingco.com,http://localhost:3000,http://127.0.0.1:3000')
   .split(',').map(s => s.trim());
+export const isAllowedOrigin = (origin: string | null) => Boolean(origin && ALLOWED.includes(origin));
 const requestOrigin = new AsyncLocalStorage<string>();
 
 // Spread into response headers; the origin is resolved per request by serve().
