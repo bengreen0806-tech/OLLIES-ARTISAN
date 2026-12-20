@@ -1,6 +1,6 @@
 import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
-import { MIN_ORDER, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
+import { MIN_ORDER, SUBSCRIPTION_MAX_MILES, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
 
 // Bread subscription on Square subscription plans (relative pricing: the price is the sum of the chosen items).
 // GET  -> { plans: [{ frequency, items: [{ id, name, price, image }] }] } for the page.
@@ -79,7 +79,7 @@ serve(async req => {
     const address = delivery ? readAddress(d.address) : null;
     if (typeof address === 'string') return json({ ok: false, error: address }, 400);
     if (address) {
-      const away = await deliveryDistance(address);
+      const away = await deliveryDistance(address, SUBSCRIPTION_MAX_MILES);
       if (typeof away === 'string') return json({ ok: false, error: away }, 400);
     }
 

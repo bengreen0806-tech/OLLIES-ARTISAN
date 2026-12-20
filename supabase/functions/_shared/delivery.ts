@@ -4,7 +4,10 @@ export const MIN_ORDER = 1500;
 export const SMALL_ORDER_FEE = 500; // delivery orders under SMALL_ORDER_LIMIT
 export const SMALL_ORDER_LIMIT = 1500;
 export const FAR_MILES = 10;
-export const MAX_MILES = 20; // reaches St. Helena (about 16 miles) and Sonoma (about 6 miles), but not Calistoga (about 23 miles)
+export const EXTRA_FEE_MILES = 20;
+export const EXTRA_FEE = 500; // added to FAR_FEE beyond EXTRA_FEE_MILES
+export const MAX_MILES = 30; // pre-order delivery; reaches Calistoga (about 23 miles)
+export const SUBSCRIPTION_MAX_MILES = 20; // subscriptions have no distance fee, so they keep the original area
 export const FAR_FEE = 1500;
 export const FAR_FREE_OVER = 5000;
 const BAKERY = { lat: 38.30168, lon: -122.34492 }; // 1132 Estates Dr, Napa, CA 94558
@@ -47,11 +50,11 @@ export function readAddress(a: any): Address | string {
 }
 
 // Returns the distance from the bakery in miles, or an error message when the address can't be used for delivery.
-export async function deliveryDistance(address: Address): Promise<number | string> {
+export async function deliveryDistance(address: Address, maxMiles = MAX_MILES): Promise<number | string> {
   const to = await geocode(address.full);
   if (!to) return 'We couldn’t find that address. Please check it or call (707) 321-1778.';
   const away = miles(BAKERY, to);
-  if (away > MAX_MILES) return 'Sorry, that address is outside our delivery area (Napa, Sonoma and St. Helena). Please call (707) 321-1778.';
+  if (away > maxMiles) return 'Sorry, that address is outside our delivery area. Please call (707) 321-1778.';
   return away;
 }
 

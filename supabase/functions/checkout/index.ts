@@ -2,7 +2,7 @@ import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
 import {
-  FAR_FEE, FAR_FREE_OVER, FAR_MILES, MIN_ORDER, SMALL_ORDER_FEE, SMALL_ORDER_LIMIT,
+  EXTRA_FEE, EXTRA_FEE_MILES, FAR_FEE, FAR_FREE_OVER, FAR_MILES, MIN_ORDER, SMALL_ORDER_FEE, SMALL_ORDER_LIMIT,
   buyerAddress, deliveryDistance, readAddress, text
 } from '../_shared/delivery.ts';
 
@@ -47,7 +47,11 @@ serve(async req => {
       const away = await deliveryDistance(address);
       if (typeof away === 'string') return json({ ok: false, error: away }, 400);
       if (away > FAR_MILES) {
-        if (subtotal < FAR_FREE_OVER) { fee = FAR_FEE; feeLabel = 'Delivery fee (over 10 miles)'; }
+        if (subtotal < FAR_FREE_OVER) {
+          const beyond = away > EXTRA_FEE_MILES;
+          fee = FAR_FEE + (beyond ? EXTRA_FEE : 0);
+          feeLabel = `Delivery fee (over ${beyond ? EXTRA_FEE_MILES : FAR_MILES} miles)`;
+        }
       } else if (subtotal < SMALL_ORDER_LIMIT) {
         fee = SMALL_ORDER_FEE; feeLabel = 'Small order delivery fee';
       }

@@ -28,7 +28,7 @@ function add(id) {
 const MIN_ORDER = 1500; // delivery only; keep in sync with supabase/functions/checkout/index.ts
 const NOTES = {
   market: 'Napa Farmers Market pick-up, 8am&ndash;12pm. Order at least 24 hours ahead (by 8am the day before). Items not collected by close of market are donated.',
-  delivery: 'Home delivery between 8am&ndash;1pm within Napa, Sonoma and St. Helena. Order at least 24 hours ahead (by 8am the day before). Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee, free on orders of $50 or more.'
+  delivery: 'Home delivery between 8am&ndash;1pm within about 30 miles of Napa, including Sonoma and St. Helena. Order at least 24 hours ahead (by 8am the day before). Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee ($20 beyond 20 miles), free on orders of $50 or more.'
 };
 let schedule = [];
 
