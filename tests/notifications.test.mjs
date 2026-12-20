@@ -144,11 +144,13 @@ function order(id, fulfillment = 'pickup', createdAt = '2026-02-01T00:00:00Z') {
   });
 }
 
-async function webhook(id, status = 'COMPLETED') {
+async function webhook(id, status = 'COMPLETED', paymentFields = {}) {
   const body = JSON.stringify({
     type: 'payment.updated',
     data: { object: { payment: {
-      order_id: id, status, buyer_email_address: 'buyer@example.test', total_money: { amount: 2000 }
+      order_id: id, status, buyer_email_address: 'buyer@example.test',
+      created_at: '2026-02-01T00:00:00Z', updated_at: '2026-02-01T00:00:01Z',
+      total_money: { amount: 2000 }, ...paymentFields
     } } }
   });
   const signature = createHmac('sha256', 'test-secret')
@@ -189,9 +191,39 @@ test('old, unpaid and non-website orders do not send email', async () => {
   order('old', 'pickup', '2025-12-01T00:00:00Z');
   order('unpaid');
   order('pos', 'unrelated');
-  for (const [id, status] of [['old', 'COMPLETED'], ['unpaid', 'PENDING'], ['pos', 'COMPLETED']]) {
-    assert.equal((await webhook(id, status)).status, 200);
-  }
+  assert.equal((await webhook('old', 'COMPLETED', {
+    created_at: '2025-12-01T00:00:00Z', updated_at: '2025-12-01T00:00:01Z'
+  })).status, 200);
+  assert.equal((await webhook('unpaid', 'PENDING')).status, 200);
+  assert.equal((await webhook('pos')).status, 200);
+  assert.equal(state.messages.length, 0);
+});
+
+test('a checkout started before activation is emailed when payment starts afterward', async () => {
+  order('old-checkout', 'delivery', '2025-12-01T00:00:00Z');
+  assert.equal((await webhook('old-checkout')).status, 200);
+  assert.equal((await webhook('old-checkout')).status, 200);
+  assert.equal(state.messages.filter(m => m.to === 'owner@example.test').length, 1);
+});
+
+test('card payments use capture time when they span the activation cutoff', async () => {
+  order('recent-capture', 'pickup', '2025-12-01T00:00:00Z');
+  order('old-capture', 'pickup', '2025-12-01T00:00:00Z');
+  const payment = { created_at: '2025-12-01T00:00:00Z', updated_at: '2026-02-01T00:00:01Z' };
+  assert.equal((await webhook('recent-capture', 'COMPLETED', {
+    ...payment, card_details: { card_payment_timeline: { captured_at: '2026-02-01T00:00:00Z' } }
+  })).status, 200);
+  assert.equal((await webhook('old-capture', 'COMPLETED', {
+    ...payment, card_details: { card_payment_timeline: { captured_at: '2025-12-01T00:00:01Z' } }
+  })).status, 200);
+  assert.equal(state.messages.filter(m => m.to === 'owner@example.test').length, 1);
+});
+
+test('an old payment without a reliable completion time is held for review', async () => {
+  order('ambiguous', 'pickup', '2025-12-01T00:00:00Z');
+  assert.equal((await webhook('ambiguous', 'COMPLETED', {
+    created_at: '2025-12-01T00:00:00Z', updated_at: '2026-02-01T00:00:00Z'
+  })).status, 500);
   assert.equal(state.messages.length, 0);
 });
 

@@ -42,7 +42,24 @@ async function notify(payment: any) {
   if (!Number.isFinite(orderCreatedAt) || !Number.isFinite(enabledAfter)) {
     throw new Error(`Invalid order or email activation timestamp for Square order ${order.id}`);
   }
-  if (orderCreatedAt <= enabledAfter) return false;
+  // Checkout orders can exist before their payment; don't treat those as already-paid orders.
+  if (orderCreatedAt <= enabledAfter) {
+    const captured = payment.card_details?.card_payment_timeline?.captured_at;
+    if (captured != null) {
+      const capturedAt = Date.parse(captured);
+      if (!Number.isFinite(capturedAt)) throw new Error(`Invalid payment capture timestamp for Square order ${order.id}`);
+      if (capturedAt <= enabledAfter) return false;
+    } else {
+      const paymentCreatedAt = Date.parse(payment.created_at ?? '');
+      if (!Number.isFinite(paymentCreatedAt)) throw new Error(`Invalid payment creation timestamp for Square order ${order.id}`);
+      if (paymentCreatedAt <= enabledAfter) {
+        const paymentUpdatedAt = Date.parse(payment.updated_at ?? '');
+        if (!Number.isFinite(paymentUpdatedAt)) throw new Error(`Invalid payment update timestamp for Square order ${order.id}`);
+        if (paymentUpdatedAt <= enabledAfter) return false;
+        throw new Error(`Cannot determine payment completion time for Square order ${order.id}; manual review required`);
+      }
+    }
+  }
 
   const ship = (order.fulfillments ?? []).find((f: any) => f.shipment_details)?.shipment_details;
   let name = ship?.recipient?.display_name ?? '';
