@@ -17,7 +17,29 @@ const lookup = new Map(); // variation id -> { name, price }
 const save = () => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); renderCart(); };
 const count = () => cart.reduce((n, l) => n + l.qty, 0);
 
+// Set from the catalog response when ordering is paused (ORDERING=closed on the server).
+let closed = false;
+let notice;
+function showClosed() {
+  if (!notice) {
+    notice = document.createElement('dialog');
+    notice.className = 'notice';
+    notice.setAttribute('aria-labelledby', 'notice-title');
+    notice.innerHTML = `
+      <span class="eyebrow">Online ordering</span>
+      <h2 id="notice-title">Back <em>soon.</em></h2>
+      <p>Due to high demand, online ordering isn&rsquo;t available at the moment. We&rsquo;ll update on social media when it&rsquo;s available again.</p>
+      <a class="btn-outline" href="https://www.instagram.com/olliespizzaandbakingco/" target="_blank" rel="noopener">Follow us on Instagram</a>
+      <button type="button" class="btn-primary notice-ok">OK</button>`;
+    notice.querySelector('.notice-ok').addEventListener('click', () => notice.close());
+    document.body.append(notice);
+  }
+  drawer.classList.remove('open');
+  if (!notice.open) notice.showModal();
+}
+
 function add(id) {
+  if (closed) return showClosed();
   const line = cart.find(l => l.id === id);
   if (line) line.qty = Math.min(line.qty + 1, 20); else cart.push({ id, qty: 1 });
   save();
@@ -62,11 +84,13 @@ toggle.hidden = true;
 toggle.innerHTML = 'Cart <span class="cart-count">0</span>';
 document.body.append(drawer, toggle);
 
-const openCart = () => drawer.classList.add('open');
+const openCart = () => closed ? showClosed() : drawer.classList.add('open');
 toggle.addEventListener('click', openCart);
 // "Pre-order" links scroll to the catalog once it has loaded; otherwise they go to the old store.
 document.addEventListener('click', e => {
-  if (!lookup.size || !e.target.closest('a[data-cart]')) return;
+  if (!e.target.closest('a[data-cart]')) return;
+  if (closed) { e.preventDefault(); showClosed(); return; }
+  if (!lookup.size) return;
   e.preventDefault();
   const shop = document.querySelector('[data-shop]');
   if (shop) shop.scrollIntoView({ behavior: 'smooth' });
@@ -116,7 +140,7 @@ function renderCart() {
   status.dataset.min = short ? '1' : '';
   drawer.querySelector('.cart-checkout').disabled = !cart.length || !schedule.length || short;
   toggle.querySelector('.cart-count').textContent = count();
-  toggle.hidden = !lookup.size || !count();
+  toggle.hidden = closed || !lookup.size || !count();
 }
 
 drawer.querySelector('.cart-lines').addEventListener('click', e => {
@@ -156,6 +180,7 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
       })
     });
     const data = await res.json();
+    if (data.closed) { closed = true; status.textContent = ''; e.target.disabled = false; renderCart(); showClosed(); return; }
     if (!data.ok) throw new Error(data.error || 'checkout');
     location.href = data.url;
   } catch (err) {
@@ -206,9 +231,11 @@ async function init() {
   if (!hosts.length && !document.querySelector('[data-preview]')) return;
   try {
     const res = await fetch(`${API}/catalog`);
-    const { ok, items, preview, schedule: dates } = await res.json();
+    const { ok, items, preview, schedule: dates, ordering } = await res.json();
     if (!ok) return;
+    closed = ordering === false;
     renderPreview(preview);
+    if (closed) showClosed();
     if (!items.length) return;
     setSchedule(dates ?? []);
     items.forEach(i => i.variations.forEach(v => lookup.set(v.id, { name: i.variations.length > 1 ? `${i.name} (${v.name})` : i.name, price: v.price })));

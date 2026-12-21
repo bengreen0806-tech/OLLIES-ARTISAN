@@ -1,4 +1,4 @@
-import { cors, json, serve } from '../_shared/lib.ts';
+import { cors, json, orderingClosed, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
 
@@ -73,7 +73,7 @@ serve(async req => {
       };
     });
 
-    return new Response(JSON.stringify({ ok: true, items: out, preview, schedule: upcoming() }), {
+    return new Response(JSON.stringify({ ok: true, items: out, preview, schedule: upcoming(), ordering: !orderingClosed() }), {
       headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
     });
   } catch (err) {

@@ -1,4 +1,4 @@
-import { cors, json, serve } from '../_shared/lib.ts';
+import { cors, json, orderingClosed, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { upcoming } from '../_shared/schedule.ts';
 import {
@@ -13,6 +13,7 @@ import {
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
+  if (orderingClosed()) return json({ ok: false, closed: true, error: 'Online ordering is not available right now.' }, 503);
 
   const d = await req.json().catch(() => null);
   const lines = Array.isArray(d?.lines) ? d.lines : [];

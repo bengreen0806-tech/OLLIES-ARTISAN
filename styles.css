@@ -287,6 +287,17 @@ footer a:hover { color: #fff; }
 .menu li a span { font-family: var(--mono); font-size: 0.75rem; color: var(--accent); letter-spacing: 0.1em; }
 .menu li a:hover, .menu li a[aria-current] { color: var(--accent); translate: 4px 0; }
 
+/* ---------- Notice dialog (online ordering paused) ---------- */
+.notice {
+  border: 1px solid var(--line); border-radius: var(--wobble); padding: 40px 36px 34px; background: var(--card); color: var(--ink);
+  margin: auto; width: min(460px, calc(100vw - 32px)); text-align: center; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+}
+.notice::backdrop { background: rgba(20, 18, 15, 0.5); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.notice h2 { font-size: clamp(2.1rem, 8vw, 2.6rem); }
+.notice p { margin: 18px 0 26px; color: var(--muted); }
+.notice .btn-outline, .notice .btn-primary { width: 100%; padding: 14px 24px; }
+.notice .btn-primary { margin-top: 12px; }
+
 /* ---------- Reveal ---------- */
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease); }
 .reveal.in { opacity: 1; transform: none; }
