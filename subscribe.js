@@ -24,6 +24,8 @@ if (form) {
   const deliveryEl = document.getElementById('sub-delivery');
   let plans = [];
   let tooLow = false;
+  let open = false; // stays false while ordering is paused or its status is unknown
+  const thanks = new URLSearchParams(location.search).get('subscribed') === 'thanks';
 
   const current = () => plans.find(p => p.frequency === freq.value);
   const lines = () => [...itemsEl.querySelectorAll('input')]
@@ -35,10 +37,10 @@ if (form) {
     totalEl.textContent = money(total);
     perEl.textContent = plan ? `per ${PER[plan.frequency]}` : '';
     tooLow = total > 0 && total < MIN_ORDER;
-    button.disabled = !total || tooLow;
-    if (tooLow) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
+    button.disabled = !open || !total || tooLow;
+    if (open && tooLow) status.textContent = `The minimum order is ${money(MIN_ORDER)}. Add ${money(MIN_ORDER - total)} more.`;
     else if (status.dataset.min) status.textContent = '';
-    status.dataset.min = tooLow ? '1' : '';
+    status.dataset.min = open && tooLow ? '1' : '';
   }
 
   function showItems() {
@@ -70,6 +72,7 @@ if (form) {
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
+    if (!open) return;
     const val = n => form.elements[n].value.trim();
     const delivery = how.value === 'delivery';
     if (delivery && (!val('street') || !val('city') || !/^\d{5}$/.test(val('zip')))) {
@@ -101,7 +104,13 @@ if (form) {
     }
   });
 
-  if (new URLSearchParams(location.search).get('subscribed') === 'thanks') {
+  window.orderingStatus.then(s => {
+    open = s.open;
+    if (!open && !thanks) status.textContent = s.message || 'New subscriptions are paused right now.';
+    update();
+  });
+
+  if (thanks) {
     status.textContent = 'Thank you for subscribing! We’ll be in touch with your first box details.';
   }
 }

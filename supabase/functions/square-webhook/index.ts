@@ -1,5 +1,6 @@
 import { db, json, OWNER, sendMail } from '../_shared/lib.ts';
 import { square } from '../_shared/square.ts';
+import { beforeCutoff, SCHEDULE, switchedOn } from '../_shared/schedule.ts';
 
 // Square webhook: when an order placed through the website is paid, email the owner the full order
 // (Square's own payment-link receipt doesn't list the items). Set up in Square Developer > Webhooks
@@ -83,7 +84,15 @@ async function notify(payment: any) {
   const address = meta.delivery_address || addr(ship?.recipient?.address) || addr(payment.shipping_address);
 
   const kind = delivery ? 'DELIVERY' : 'MARKET PICK-UP';
+  // Closing a checkout link can't stop a payment already under way, so tell the owner about a late pre-order.
+  // Subscriptions are left out because their renewals are expected while ordering is paused.
+  const slot = SCHEDULE.find(s => s.date === meta.pickup && (s.type === 'delivery') === delivery);
+  const late = !meta.pickup ? ''
+    : slot && !beforeCutoff(slot, new Date(payment.created_at)) ? 'paid after the order cutoff'
+    : !switchedOn() ? 'received while ordering is paused'
+    : '';
   const text = [
+    ...(late ? [`PLEASE CHECK: this order was ${late}. Fill it, or refund it in Square.`, ''] : []),
     `NEW ONLINE ORDER – ${kind}${when ? `: ${when}` : ''}`,
     meta.pickup ? '' : `(${order.ticket_name ?? 'Subscription'})`,
     '',
@@ -135,7 +144,7 @@ async function notify(payment: any) {
   await sendOnce('owner', {
     to: OWNER,
     replyTo: payment.buyer_email_address,
-    subject: `New order: ${delivery ? 'Delivery' : 'Market pick-up'}${when ? ` ${when}` : ''} – ${money(payment.total_money?.amount)}${name ? ` – ${name}` : ''}`,
+    subject: `${late ? 'CHECK – ' : ''}New order: ${delivery ? 'Delivery' : 'Market pick-up'}${when ? ` ${when}` : ''} – ${money(payment.total_money?.amount)}${name ? ` – ${name}` : ''}`,
     text,
     idempotencyKey: `order-${order.id}`
   });

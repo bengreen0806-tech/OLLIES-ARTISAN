@@ -118,13 +118,15 @@ globalThis.testDb = () => ({
 globalThis.Deno = {
   env: { get: key => ({
     SQUARE_WEBHOOK_SIGNATURE_KEY: 'test-secret',
-    SQUARE_WEBHOOK_URL: 'https://example.test/webhook'
+    SQUARE_WEBHOOK_URL: 'https://example.test/webhook',
+    ORDERING: process.env.TEST_ORDERING
   })[key] },
   serve: handler => { globalThis.testWebhook = handler; }
 };
 
 await import('../supabase/functions/square-webhook/index.ts');
 await import('../supabase/functions/submit/index.ts');
+const { SCHEDULE } = await import('../supabase/functions/_shared/schedule.ts');
 
 beforeEach(() => {
   state.orders.clear();
@@ -185,6 +187,22 @@ test('new paid pickup, delivery and market subscription email owner and customer
   assert.match(state.messages[0].subject, /New order: Market pick-up/);
   assert.match(state.messages[0].text, /2 × Sourdough/);
   assert.match(state.messages[2].subject, /New order: Delivery/);
+});
+
+test('a pre-order paid after its cutoff or while paused is flagged to the owner', async () => {
+  SCHEDULE.push({ date: '2026-02-03', type: 'market', window: '8am–12pm', cutoff: '2026-02-02T08:00' });
+  process.env.TEST_ORDERING = 'open';
+  order('on-time');
+  order('late');
+  await webhook('on-time');
+  await webhook('late', 'COMPLETED', { created_at: '2026-02-02T17:00:00Z' });
+  process.env.TEST_ORDERING = 'paused';
+  order('while-paused');
+  await webhook('while-paused');
+  const [onTime, late, paused] = state.messages.filter(m => m.to === 'owner@example.test').map(m => m.subject);
+  assert.doesNotMatch(onTime, /CHECK/);
+  assert.match(late, /^CHECK/);
+  assert.match(paused, /^CHECK/);
 });
 
 test('old, unpaid and non-website orders do not send email', async () => {

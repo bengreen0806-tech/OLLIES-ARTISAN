@@ -17,7 +17,7 @@
 </head>
 <body>
 
-  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <div class="announce"><a href="farmers-market.html" data-open="Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;">Online ordering is paused &rarr;</a></div>
   <header class="site-header">
     <div class="navbar">
       <div class="nav-left">
@@ -35,7 +35,7 @@
           <li><a href="special-events.html">Events &amp; Contact</a></li>
         </ul>
       </nav>
-      <a class="btn-pill" href="#catalog" data-cart>Pre-order</a>
+      <a class="btn-pill" href="#catalog" data-cart data-open="Pre-order">Ordering paused</a>
     </div>
   </header>
 
@@ -44,8 +44,8 @@
       <div class="container">
         <span class="eyebrow">Napa Farmers Market</span>
         <h1>Pre-order for the <em>market.</em></h1>
-        <p class="lead">Pre-order all your favorites for pick-up this coming Tuesday or Saturday at the Napa Farmers Market. Your order will be waiting at our booth.</p>
-        <div class="btn-row"><a href="#catalog" data-cart class="btn-primary">Place your pre-order <span aria-hidden="true">&rarr;</span></a></div>
+        <p class="lead" data-open="Pre-order all your favorites for pick-up at the Napa Farmers Market. Your order will be waiting at our booth.">Online pre-ordering is paused. Browse what we bake below, or visit us at the Napa Farmers Market.</p>
+        <div class="btn-row"><a href="#catalog" data-cart class="btn-primary"><span data-open="Place your pre-order">Ordering paused</span> <span aria-hidden="true">&rarr;</span></a></div>
       </div>
     </section>
 
@@ -63,7 +63,7 @@
     <section class="section">
       <div class="container">
         <h2 class="group-title reveal" id="catalog-title">Available to <em>pre-order</em></h2>
-        <p class="group-sub reveal">Reserve these for Tuesday, December 22 at the Napa Farmers Market, or for morning delivery on December 24. Pre-order closes 8am the day before.</p>
+        <p class="group-sub reveal" data-dates="preorder">Online ordering is paused. Order dates will be posted when it reopens.</p>
         <!-- Placeholder: replaced by the live Square "Website Shop" items once the catalog loads. -->
         <div data-shop id="catalog">
         <div class="products">
@@ -72,7 +72,7 @@
         </div>
 
         <h2 class="group-title reveal" style="margin-top:72px">Full market <em>preview</em></h2>
-        <p class="group-sub reveal">Everything we're bringing to the market on Tuesday. Items here are available in person only, first come, first served, unless listed above for pre-order.</p>
+        <p class="group-sub reveal">Everything we're bringing to the market. Items here are available in person only, first come, first served, unless listed above for pre-order.</p>
 
         <!-- Fallback shown until the Square "Farmers Market Preview" category loads. -->
         <div data-preview>
@@ -93,7 +93,7 @@
         </div>
 
         <div class="center reveal" style="margin-top:56px">
-          <a href="#catalog" data-cart class="btn-primary">Place your pre-order <span aria-hidden="true">&rarr;</span></a>
+          <a href="#catalog" data-cart class="btn-primary"><span data-open="Place your pre-order">Ordering paused</span> <span aria-hidden="true">&rarr;</span></a>
           <p class="group-sub" style="margin-top:16px">Checkout is secure and handled by Square. Stock changes weekly.</p>
         </div>
       </div>

@@ -29,9 +29,6 @@ export const serve = (handler: (req: Request) => Response | Promise<Response>) =
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
-// Pause pre-orders by setting the ORDERING secret to "closed" (any other value, or none, means open).
-export const orderingClosed = () => (Deno.env.get('ORDERING') ?? '').trim().toLowerCase() === 'closed';
-
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically in Edge Functions.
 export const db = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 

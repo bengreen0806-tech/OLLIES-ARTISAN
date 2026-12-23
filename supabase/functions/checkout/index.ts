@@ -1,19 +1,20 @@
-import { cors, json, orderingClosed, serve } from '../_shared/lib.ts';
+import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
-import { upcoming } from '../_shared/schedule.ts';
+import { orderingState } from '../_shared/schedule.ts';
 import {
   EXTRA_FEE, EXTRA_FEE_MILES, FAR_FEE, FAR_FREE_OVER, FAR_MILES, MIN_ORDER, SMALL_ORDER_FEE, SMALL_ORDER_LIMIT,
   buyerAddress, deliveryDistance, readAddress, text
 } from '../_shared/delivery.ts';
 
-// POST { lines: [{ id, qty }], pickup: 'YYYY-MM-DD', address?: { street, city, zip }, billing?: string, returnUrl }
+// POST { lines: [{ id, qty }], pickup: 'YYYY-MM-DD', type?, address?: { street, city, zip }, billing?: string, returnUrl }
 //   -> { url } for Square-hosted checkout.
-// The date must be in the shared schedule and still open; its type decides market pick-up vs delivery.
+// Ordering must be open and the date listed and before its cutoff; the listed type decides market pick-up vs delivery.
 // Prices always come from Square via the variation id, never from the browser.
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
-  if (orderingClosed()) return json({ ok: false, closed: true, error: 'Online ordering is not available right now.' }, 503);
+  const state = orderingState();
+  if (!state.ordering) return json({ ok: false, closed: true, error: 'Online ordering is paused right now.' }, 503);
 
   const d = await req.json().catch(() => null);
   const lines = Array.isArray(d?.lines) ? d.lines : [];
@@ -23,7 +24,7 @@ serve(async req => {
     if (typeof l.id !== 'string' || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 20) return json({ ok: false }, 400);
   }
 
-  const slot = upcoming().find(s => s.date === pickup);
+  const slot = state.schedule.find(s => s.date === pickup && (!d.type || s.type === d.type));
   if (!slot) return json({ ok: false, error: 'Orders for that date are closed. Please choose another date.' }, 400);
   const delivery = slot.type === 'delivery';
 

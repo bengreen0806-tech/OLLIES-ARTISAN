@@ -1,10 +1,16 @@
-import { cors, json, orderingClosed, serve } from '../_shared/lib.ts';
+import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
-import { upcoming } from '../_shared/schedule.ts';
+import { orderingState } from '../_shared/schedule.ts';
 
 // Returns the sellable Square catalog grouped for the site: items with variations, image, category and stock.
+// GET ?status returns only the ordering status, without calling Square, so every page can check it.
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
+  if (new URL(req.url).searchParams.has('status')) {
+    return new Response(JSON.stringify({ ok: true, ...orderingState() }), {
+      headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }
+    });
+  }
   try {
     const objects: any[] = [];
     let cursor = '';
@@ -55,7 +61,9 @@ serve(async req => {
             name: v.item_variation_data.name,
             price: v.item_variation_data.price_money.amount,
             // Untracked variations have no inventory count, so only tracked ones can sell out.
-            soldOut: v.item_variation_data.track_inventory ? (stock.get(v.id) ?? 0) <= 0 : false
+            soldOut: v.item_variation_data.track_inventory ? (stock.get(v.id) ?? 0) <= 0 : false,
+            // Most one cart may hold, so saved carts can be trimmed to the stock on hand.
+            max: v.item_variation_data.track_inventory ? Math.max(0, Math.min(20, Math.floor(stock.get(v.id) ?? 0))) : 20
           }))
       };
     }).filter(i => i.variations.length);
@@ -73,7 +81,7 @@ serve(async req => {
       };
     });
 
-    return new Response(JSON.stringify({ ok: true, items: out, preview, schedule: upcoming(), ordering: !orderingClosed() }), {
+    return new Response(JSON.stringify({ ok: true, items: out, preview, ...orderingState() }), {
       headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=60' }
     });
   } catch (err) {

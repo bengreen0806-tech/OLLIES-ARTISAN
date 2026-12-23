@@ -1,6 +1,7 @@
 import { cors, json, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { MIN_ORDER, SUBSCRIPTION_MAX_MILES, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
+import { orderingState } from '../_shared/schedule.ts';
 
 // Bread subscription on Square subscription plans (relative pricing: the price is the sum of the chosen items).
 // GET  -> { plans: [{ frequency, items: [{ id, name, price, image }] }] } for the page.
@@ -62,6 +63,8 @@ serve(async req => {
       });
     }
     if (req.method !== 'POST') return json({ ok: false }, 405);
+    // Pausing stops new signups only; existing subscriptions keep billing in Square.
+    if (!orderingState().ordering) return json({ ok: false, closed: true, error: 'New subscriptions are paused right now.' }, 503);
 
     const d = await req.json().catch(() => null);
     const plan = (await loadPlans()).find(p => p.frequency === d?.frequency);

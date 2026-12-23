@@ -8,49 +8,90 @@ const esc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;
 
 let cart = [];
 try { cart = JSON.parse(localStorage.getItem(CART_KEY)) || []; } catch { cart = []; }
+cart = Array.isArray(cart) ? cart.filter(l => typeof l?.id === 'string' && Number.isInteger(l.qty) && l.qty > 0) : [];
 if (new URLSearchParams(location.search).get('order') === 'thanks') {
   cart = [];
   localStorage.removeItem(CART_KEY);
 }
-const lookup = new Map(); // variation id -> { name, price }
+const lookup = new Map(); // variation id -> { name, price, max }
 
-const save = () => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); renderCart(); };
+const store = () => localStorage.setItem(CART_KEY, JSON.stringify(cart));
+const save = () => { store(); renderCart(); };
 const count = () => cart.reduce((n, l) => n + l.qty, 0);
+const limit = id => lookup.get(id)?.max ?? 20;
 
-// Set from the catalog response when ordering is paused (ORDERING=closed on the server).
+function makeNotice(titleId, html) {
+  const el = document.createElement('dialog');
+  el.className = 'notice';
+  el.setAttribute('aria-labelledby', titleId);
+  el.innerHTML = html;
+  el.querySelector('.notice-ok').addEventListener('click', () => el.close());
+  document.body.append(el);
+  return el;
+}
+
+// Set from the ordering status (see site.js): true when ordering is paused or the status can't be loaded.
 let closed = false;
+let pauseMessage = '';
 let notice;
 function showClosed() {
   if (!notice) {
-    notice = document.createElement('dialog');
-    notice.className = 'notice';
-    notice.setAttribute('aria-labelledby', 'notice-title');
-    notice.innerHTML = `
+    notice = makeNotice('notice-title', `
       <span class="eyebrow">Online ordering</span>
       <h2 id="notice-title">Back <em>soon.</em></h2>
       <p>Due to high demand, online ordering isn&rsquo;t available at the moment. We&rsquo;ll update on social media when it&rsquo;s available again.</p>
       <a class="btn-outline" href="https://www.instagram.com/olliespizzaandbakingco/" target="_blank" rel="noopener">Follow us on Instagram</a>
-      <button type="button" class="btn-primary notice-ok">OK</button>`;
-    notice.querySelector('.notice-ok').addEventListener('click', () => notice.close());
-    document.body.append(notice);
+      <button type="button" class="btn-primary notice-ok">OK</button>`);
+    if (pauseMessage) notice.querySelector('p').textContent = pauseMessage;
   }
   drawer.classList.remove('open');
   if (!notice.open) notice.showModal();
 }
 
+// Saved carts are checked against today's catalog: gone or sold-out items are removed, and the customer
+// is told about those and about quantity or price changes.
+function recheckCart() {
+  const changes = [];
+  cart = cart.filter(l => {
+    const v = lookup.get(l.id);
+    if (!v || !v.max) {
+      changes.push(`${v?.name || l.name || 'An item'} is no longer available, so we removed it.`);
+      return false;
+    }
+    if (l.qty > v.max) {
+      l.qty = v.max;
+      changes.push(`We lowered ${v.name} to ${v.max}, the most available.`);
+    }
+    if (typeof l.price === 'number' && l.price !== v.price) changes.push(`${v.name} is now ${money(v.price)} (was ${money(l.price)}).`);
+    l.name = v.name;
+    l.price = v.price;
+    return true;
+  });
+  store();
+  if (!changes.length) return;
+  const el = makeNotice('cart-changes-title', `
+    <span class="eyebrow">Your cart</span>
+    <h2 id="cart-changes-title">A few <em>changes.</em></h2>
+    <div></div>
+    <button type="button" class="btn-primary notice-ok">OK</button>`);
+  el.querySelector('div').append(...changes.map(text => Object.assign(document.createElement('p'), { textContent: text })));
+  el.showModal();
+}
+
 function add(id) {
   if (closed) return showClosed();
+  const { name, price } = lookup.get(id);
   const line = cart.find(l => l.id === id);
-  if (line) line.qty = Math.min(line.qty + 1, 20); else cart.push({ id, qty: 1 });
+  if (line) line.qty = Math.min(line.qty + 1, limit(id)); else cart.push({ id, qty: 1, name, price });
   save();
   openCart();
 }
 
-// Order dates come from the catalog response (see supabase/functions/_shared/schedule.ts).
+// Order dates come from the server (see supabase/functions/_shared/schedule.ts).
 const MIN_ORDER = 1500; // delivery only; keep in sync with supabase/functions/checkout/index.ts
 const NOTES = {
-  market: 'Napa Farmers Market pick-up, 8am&ndash;12pm. Order at least 24 hours ahead (by 8am the day before). Items not collected by close of market are donated.',
-  delivery: 'Home delivery between 8am&ndash;1pm within about 30 miles of Napa, including Sonoma and St. Helena. Order at least 24 hours ahead (by 8am the day before). Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee ($20 beyond 20 miles), free on orders of $50 or more.'
+  market: s => `Napa Farmers Market pick-up, ${s.window}. Order by ${orderingText.cutoff(s.cutoff)}. Items not collected by close of market are donated.`,
+  delivery: s => `Home delivery between ${s.window} within about 30 miles of Napa, including Sonoma and St. Helena. Order by ${orderingText.cutoff(s.cutoff)}. Minimum order $15. Free delivery within 10 miles of Napa; beyond 10 miles there is a $15 delivery fee ($20 beyond 20 miles), free on orders of $50 or more.`
 };
 let schedule = [];
 
@@ -100,27 +141,25 @@ drawer.querySelector('.cart-close').addEventListener('click', () => drawer.class
 const pickupSel = drawer.querySelector('.cart-pickup');
 const noteEl = drawer.querySelector('.cart-note');
 const deliveryEl = drawer.querySelector('.cart-delivery');
-const isDelivery = () => schedule.find(s => s.date === pickupSel.value)?.type === 'delivery';
+const slotKey = s => `${s.date}|${s.type}`;
+const chosen = () => schedule.find(s => slotKey(s) === pickupSel.value);
+const isDelivery = () => chosen()?.type === 'delivery';
 const showNote = () => {
-  const slot = schedule.find(s => s.date === pickupSel.value);
-  noteEl.innerHTML = slot ? NOTES[slot.type] : 'No order dates are open right now. Please call (707) 321-1778.';
+  const slot = chosen();
+  noteEl.textContent = slot ? NOTES[slot.type](slot) : 'No order dates are open right now. Please call (707) 321-1778.';
   deliveryEl.hidden = !isDelivery();
 };
 pickupSel.addEventListener('change', () => { showNote(); renderCart(); });
 function setSchedule(list) {
   schedule = list;
-  pickupSel.innerHTML = list.map(s => {
-    const label = new Date(s.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-    return `<option value="${s.date}">${label} &ndash; ${s.type === 'delivery' ? 'Delivery' : 'Market pick-up'}</option>`;
-  }).join('');
+  pickupSel.replaceChildren(...list.map(s =>
+    new Option(`${orderingText.day(s.date)} – ${s.type === 'delivery' ? 'Delivery' : 'Market pick-up'}`, slotKey(s))));
   drawer.querySelector('.cart-checkout').disabled = !list.length || !cart.length;
   showNote();
 }
 showNote();
 
 function renderCart() {
-  const known = cart.filter(l => lookup.has(l.id));
-  if (known.length !== cart.length && lookup.size) { cart = known; localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
   const linesEl = drawer.querySelector('.cart-lines');
   linesEl.innerHTML = cart.length ? cart.map(l => {
     const v = lookup.get(l.id);
@@ -150,7 +189,7 @@ drawer.querySelector('.cart-lines').addEventListener('click', e => {
   else {
     const btn = e.target.closest('button[data-d]');
     if (!btn) return;
-    line.qty += Number(btn.dataset.d);
+    line.qty = Math.min(line.qty + Number(btn.dataset.d), limit(line.id));
     if (line.qty < 1) cart = cart.filter(l => l !== line);
   }
   save();
@@ -162,6 +201,7 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
   const status = drawer.querySelector('.cart-status');
   const q = s => drawer.querySelector(s).value.trim();
   const delivery = isDelivery();
+  const slot = chosen();
   if (delivery && (!q('.cart-street') || !q('.cart-city') || !/^\d{5}$/.test(q('.cart-zip')))) {
     status.textContent = 'Please enter your full delivery address, including a 5-digit zip.';
     return;
@@ -173,8 +213,9 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        lines: cart,
-        pickup: q('.cart-pickup'),
+        lines: cart.map(({ id, qty }) => ({ id, qty })),
+        pickup: slot?.date,
+        type: slot?.type,
         ...(delivery ? { address: { street: q('.cart-street'), city: q('.cart-city'), zip: q('.cart-zip') }, billing: q('.cart-billing') } : {}),
         returnUrl: location.href
       })
@@ -207,7 +248,7 @@ function card(item) {
     ${item.description ? `<p>${esc(item.description)}</p>` : ''}
     <div class="buy">
       ${multi ? `<select aria-label="Choose ${esc(item.name)} option">${options.map(v => `<option value="${esc(v.id)}"${v.soldOut ? ' disabled' : ''}>${esc(v.name)} &ndash; ${money(v.price)}${v.soldOut ? ' (sold out)' : ''}</option>`).join('')}</select>` : ''}
-      <button type="button" class="btn-primary add" data-id="${esc(first.id)}"${options.every(v => v.soldOut) ? ' disabled>Sold out' : '>Add to cart'}</button>
+      <button type="button" class="btn-primary add" data-id="${esc(first.id)}"${options.every(v => v.soldOut) ? ' disabled>Sold out' : closed ? '>Ordering paused' : '>Add to cart'}</button>
     </div></div></article>`;
 }
 
@@ -229,17 +270,23 @@ function renderPreview(list) {
 async function init() {
   const hosts = [...document.querySelectorAll('[data-shop]')];
   if (!hosts.length && !document.querySelector('[data-preview]')) return;
+  const status = await window.orderingStatus;
+  closed = !status.open;
+  pauseMessage = status.message;
+  if (closed) showClosed();
   try {
     const res = await fetch(`${API}/catalog`);
-    const { ok, items, preview, schedule: dates, ordering } = await res.json();
+    const { ok, items, preview } = await res.json();
     if (!ok) return;
-    closed = ordering === false;
     renderPreview(preview);
-    if (closed) showClosed();
     if (!items.length) return;
-    setSchedule(dates ?? []);
-    items.forEach(i => i.variations.forEach(v => lookup.set(v.id, { name: i.variations.length > 1 ? `${i.name} (${v.name})` : i.name, price: v.price })));
-
+    setSchedule(status.schedule);
+    items.forEach(i => i.variations.forEach(v => lookup.set(v.id, {
+      name: i.variations.length > 1 ? `${i.name} (${v.name})` : i.name,
+      price: v.price,
+      max: v.soldOut ? 0 : v.max ?? 20
+    })));
+    if (!closed) recheckCart();
     hosts.forEach(host => {
       const wanted = (host.dataset.shop || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
       const shown = wanted.length ? items.filter(i => wanted.includes(i.category.toLowerCase())) : items;

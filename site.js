@@ -1,4 +1,54 @@
 (function () {
+  // Whether online ordering is open. Pages are written in their paused wording and only switch to the
+  // pre-order wording (data-open) once the server confirms it; any failure to check leaves them paused.
+  window.orderingStatus = (async () => {
+    const paused = { open: false, message: '', schedule: [] };
+    try {
+      const res = await fetch('https://ypkavtswovnqmermrkzk.supabase.co/functions/v1/catalog?status', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
+      const data = await res.json();
+      if (!data.ok || data.ordering !== true || !data.schedule?.length) return { ...paused, message: String(data.message || '') };
+      return { open: true, message: '', schedule: data.schedule };
+    } catch {
+      return paused;
+    }
+  })();
+
+  const day = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const clock = hhmm => {
+    const [h, m] = hhmm.split(':').map(Number);
+    return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`;
+  };
+  window.orderingText = { day, cutoff: c => `${day(c.slice(0, 10))} at ${clock(c.slice(11))}` };
+
+  // Text for elements that name specific order dates, built from the server's list.
+  const DATES = {
+    preorder: list => 'Order dates: ' + list.map(s =>
+      `${day(s.date)}, ${s.type === 'delivery' ? 'delivery' : 'market pick-up'} ${s.window} (order by ${window.orderingText.cutoff(s.cutoff)})`).join('; ') + '.',
+    delivery: list => {
+      const dates = list.filter(s => s.type === 'delivery');
+      return dates.length
+        ? `Delivery is available on ${dates.map(s => `${day(s.date)}, ${s.window}`).join('; ')}. If you'd like a specific time within that window, add it to the Notes section at checkout. We'll do our best to accommodate requests, but can't guarantee exact delivery times.`
+        : 'The current order dates are for market pick-up only.';
+    },
+    market: list => {
+      const next = list.find(s => s.type === 'market');
+      return next && `These are not available for pre-order. Come see us at the Napa Farmers Market on ${day(next.date)}, ${next.window} – first come, first served.`;
+    },
+    marketDay: list => {
+      const next = list.find(s => s.type === 'market');
+      return next && `${day(next.date).split(',')[0]} market preview`;
+    }
+  };
+
+  window.orderingStatus.then(({ open, schedule }) => {
+    if (!open) return;
+    document.querySelectorAll('[data-open]').forEach(el => { el.textContent = el.dataset.open; });
+    document.querySelectorAll('[data-dates]').forEach(el => {
+      const text = DATES[el.dataset.dates]?.(schedule);
+      if (text) el.textContent = text;
+    });
+  });
+
   const menu = document.getElementById('site-menu');
   const openBtn = document.querySelector('.menu-btn');
   if (menu && openBtn) {

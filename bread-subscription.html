@@ -17,7 +17,7 @@
 </head>
 <body>
 
-  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <div class="announce"><a href="farmers-market.html" data-open="Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;">Online ordering is paused &rarr;</a></div>
   <header class="site-header">
     <div class="navbar">
       <div class="nav-left">
@@ -35,7 +35,7 @@
           <li><a href="special-events.html">Events &amp; Contact</a></li>
         </ul>
       </nav>
-      <a class="btn-pill" href="#start">Subscribe</a>
+      <a class="btn-pill" href="#start" data-open="Subscribe">Signups paused</a>
     </div>
   </header>
 
@@ -45,7 +45,7 @@
         <span class="eyebrow">Bread Subscription Service</span>
         <h1>Artisan sourdough, <em>delivered.</em></h1>
         <p class="lead">Artisan sourdough and fresh bakes, handcrafted in Napa. Pick up at the Napa Farmers Market or get fresh-baked loaves delivered right to your door.</p>
-        <div class="btn-row"><a href="#start" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
+        <div class="btn-row"><a href="#start" class="btn-primary"><span data-open="Start your subscription">Signups paused</span> <span aria-hidden="true">&rarr;</span></a></div>
       </div>
     </section>
 
@@ -78,7 +78,7 @@
             <li>Seasonal treats</li>
             <li>Market pick-up or Napa home delivery</li>
           </ul>
-          <div class="btn-row"><a href="#start" class="btn-primary">Start your subscription <span aria-hidden="true">&rarr;</span></a></div>
+          <div class="btn-row"><a href="#start" class="btn-primary"><span data-open="Start your subscription">Signups paused</span> <span aria-hidden="true">&rarr;</span></a></div>
         </div>
       </div>
     </section>
@@ -87,7 +87,7 @@
       <div class="container">
         <div class="sec-head center reveal">
           <h2>Start your <em>subscription</em></h2>
-          <p class="lead">Pick your plan, then pay securely with Square. Skip or cancel anytime.</p>
+          <p class="lead" data-open="Pick your plan, then pay securely with Square. Skip or cancel anytime.">New signups are paused. Plans and prices are shown below.</p>
         </div>
         <form class="contact-form reveal" id="subscribe-form" style="max-width:640px;margin:0 auto">
           <label>Frequency<select name="frequency" required disabled><option value="">Loading plans&hellip;</option></select></label>
@@ -108,7 +108,7 @@
             <label>Billing address, if different<input type="text" name="billing" autocomplete="off" maxlength="200" placeholder="Leave blank if the same"></label>
           </div>
           <div class="sub-total"><span>Total <span id="sub-per"></span></span><b id="sub-total">$0.00</b></div>
-          <button type="submit" class="btn-primary" disabled>Subscribe with Square <span aria-hidden="true">&rarr;</span></button>
+          <button type="submit" class="btn-primary" disabled><span data-open="Subscribe with Square">Signups paused</span> <span aria-hidden="true">&rarr;</span></button>
           <p class="cart-note">By subscribing you agree to our <a href="terms.html" style="text-decoration:underline">Terms</a> and <a href="privacy.html" style="text-decoration:underline">Privacy Policy</a>.</p>
           <p class="form-status" role="status" aria-live="polite"></p>
         </form>
@@ -118,8 +118,8 @@
     <section class="section center">
       <div class="container reveal">
         <h2>Not ready to <em>commit?</em></h2>
-        <p class="lead">Pre-order a one-off loaf for the next market day instead.</p>
-        <div class="btn-row"><a href="farmers-market.html" class="btn-outline">Browse the pre-order list</a></div>
+        <p class="lead" data-open="Pre-order a one-off loaf for the next market day instead.">One-off pre-orders are paused too.</p>
+        <div class="btn-row"><a href="farmers-market.html" class="btn-outline" data-open="Browse the pre-order list">Ordering paused</a></div>
       </div>
     </section>
   </main>

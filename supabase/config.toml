@@ -17,3 +17,7 @@ verify_jwt = false
 
 [functions.square-webhook]
 verify_jwt = false
+
+# Checks its own x-cron-secret header.
+[functions.close-links]
+verify_jwt = false

@@ -17,7 +17,7 @@
 </head>
 <body>
 
-  <div class="announce"><a href="farmers-market.html">Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;</a></div>
+  <div class="announce"><a href="farmers-market.html" data-open="Pre-order bread &amp; bagels for the Napa Farmers Market, Tue &amp; Sat &rarr;">Online ordering is paused &rarr;</a></div>
   <header class="site-header">
     <div class="navbar">
       <div class="nav-left">
@@ -35,7 +35,7 @@
           <li><a href="special-events.html">Events &amp; Contact</a></li>
         </ul>
       </nav>
-      <a class="btn-pill" href="#catalog" data-cart>Pre-order</a>
+      <a class="btn-pill" href="#catalog" data-cart data-open="Pre-order">Ordering paused</a>
     </div>
   </header>
 
@@ -44,8 +44,8 @@
       <div class="container">
         <span class="eyebrow">Pre-order</span>
         <h1>Freshly baked <em>bread &amp; bagels.</em></h1>
-        <p class="lead">Pre-order our sourdough bread, bagels and more for delivery or pick-up at the Napa Farmers Market.</p>
-        <div class="btn-row"><a href="#catalog" data-cart class="btn-primary">Pre-order now <span aria-hidden="true">&rarr;</span></a></div>
+        <p class="lead" data-open="Pre-order our sourdough bread, bagels and more for delivery or pick-up at the Napa Farmers Market.">Online pre-ordering is paused. Browse our sourdough bread, bagels and more below.</p>
+        <div class="btn-row"><a href="#catalog" data-cart class="btn-primary"><span data-open="Pre-order now">Ordering paused</span> <span aria-hidden="true">&rarr;</span></a></div>
       </div>
     </section>
 
@@ -64,9 +64,9 @@
     <section class="section">
       <div class="container">
         <div class="sec-head center reveal">
-          <span class="eyebrow">Tuesday market preview</span>
+          <span class="eyebrow" data-dates="marketDay">Market preview</span>
           <h2>Also at the <em>market</em></h2>
-          <p>These are not available for pre-order. Come see us at the Napa Farmers Market on Tuesday, December 22, 8am&ndash;12pm &ndash; first come, first served.</p>
+          <p data-dates="market">These are not available for pre-order. Come see us at the Napa Farmers Market &ndash; first come, first served.</p>
         </div>
         <div class="products">
           <article class="product reveal"><img src="images/rustic-loaf.jpg" alt="Rustic sourdough loaf" loading="lazy"><div class="body"><div class="row"><h3>Rustic Sourdough Loaf</h3></div><p>In person at the market only.</p></div></article>
@@ -82,7 +82,7 @@
           <span class="eyebrow">Pick-up &amp; delivery</span>
           <h2>Getting your <em>order</em></h2>
           <p>Choose a date at checkout: each date is either home delivery or pick-up at our Napa Farmers Market booth. For delivery dates, you'll enter your address at checkout. Outside our delivery zone? Give us a call and we'll see what we can do.</p>
-          <p>Delivery is available the morning of Thursday, December 24, between 8am and 1pm. If you'd like a specific time within that window, add it to the Notes section at checkout. We'll do our best to accommodate requests, but can't guarantee exact delivery times.</p>
+          <p data-dates="delivery">Order dates will be posted when online ordering reopens.</p>
           <div class="btn-row"><a href="tel:+17073211778" class="btn-outline">Call (707) 321-1778</a></div>
         </div>
         <img class="reveal" src="images/bagels-baked.jpg" alt="A tray of freshly baked bagels" loading="lazy">
