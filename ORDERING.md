@@ -26,7 +26,7 @@ Add one line per date to `SCHEDULE`. All times are Pacific.
 Then deploy every function that reads the list:
 
 ```sh
-supabase functions deploy catalog checkout subscribe close-links square-webhook
+npx supabase functions deploy catalog checkout subscribe close-links square-webhook
 ```
 
 A line with a mistyped date or cutoff is ignored. The terms page says orders close at 8am the day before, so update it if you use a different cutoff.
@@ -52,11 +52,12 @@ export const SCHEDULE: Slot[] = [
 
 ## One-time setup: closing old checkout pages
 
+This is already set up on the live project. Repeat it only for a new Supabase project.
 A Square checkout page stays payable after it is opened. The `close-links` function deletes unpaid website checkout links once their order is no longer allowed.
 
 1. Set a long random value as the `CRON_SECRET` function secret.
 2. In the Supabase SQL Editor, store the same value: `select vault.create_secret('<value>', 'cron_secret');`
-3. `supabase functions deploy close-links`
+3. `npx supabase functions deploy close-links`
 4. Run `supabase/migrations/20261223090000_close_links_cron.sql`.
 
 Square can't guarantee that closing a link stops a payment already being processed. If that happens with a pre-order, the order email to you starts with `CHECK`.
