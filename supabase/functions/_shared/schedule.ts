@@ -10,7 +10,7 @@ export type Slot = {
 };
 
 export const SCHEDULE: Slot[] = [
-  { date: '2026-12-29', type: 'delivery', window: '8am–1pm', cutoff: '2026-12-28T12:00' },
+  { date: '2026-12-31', type: 'delivery', window: '8am–1pm', cutoff: '2026-12-30T12:00' },
   { date: '2027-01-05', type: 'delivery', window: '8am–1pm', cutoff: '2027-01-04T12:00' }
 ];
 
