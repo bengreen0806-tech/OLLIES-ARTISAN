@@ -47,9 +47,26 @@
     }
   };
 
+  // Stands in for the market wording while no market date is listed, e.g. when the market takes a break.
+  const DELIVERY_ONLY = {
+    'Pre-order bread & bagels for the Napa Farmers Market, Tue & Sat →': 'Pre-order bread & bagels for home delivery →',
+    'Pre-order all your favorites for pick-up at the Napa Farmers Market. Your order will be waiting at our booth.': 'Pre-order all your favorites for home delivery, fresh-baked and brought to your doorstep.',
+    'Pre-order for the market': 'Pre-order for delivery',
+    'Pre-order our sourdough bread, bagels and more for delivery or pick-up at the Napa Farmers Market.': 'Pre-order our sourdough bread, bagels and more for home delivery.',
+    'Pre-order a one-off loaf for the next market day instead.': 'Pre-order a one-off loaf for the next delivery day instead.'
+  };
+
   window.orderingStatus.then(({ open, schedule }) => {
     if (!open) return;
-    document.querySelectorAll('[data-open]').forEach(el => { el.textContent = el.dataset.open; });
+    const noMarket = !schedule.some(s => s.type === 'market');
+    document.querySelectorAll('[data-open]').forEach(el => {
+      el.textContent = (noMarket && DELIVERY_ONLY[el.dataset.open]) || el.dataset.open;
+    });
+    const headline = document.querySelector('h1 em');
+    if (noMarket && headline?.textContent === 'market.') {
+      headline.textContent = 'delivery.';
+      headline.previousSibling.textContent = 'Pre-order for ';
+    }
     document.querySelectorAll('[data-dates]').forEach(el => {
       const text = DATES[el.dataset.dates]?.(schedule);
       if (text) el.textContent = text;

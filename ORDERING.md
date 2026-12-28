@@ -29,7 +29,9 @@ Then deploy every function that reads the list:
 npx supabase functions deploy catalog checkout subscribe close-links square-webhook
 ```
 
-A line with a mistyped date or cutoff is ignored. The terms page says orders close at 8am the day before, so update it if you use a different cutoff.
+A line with a mistyped date or cutoff is ignored. The terms page says orders close at 12 noon the day before, so update it if you use a different cutoff.
+
+While the list has no `market` date, the open wording switches to home delivery on its own (see `DELIVERY_ONLY` in `site.js`).
 
 ## Open
 
