@@ -1,7 +1,22 @@
-import { cors, db, isAllowedOrigin, json, OWNER, sendMail, serve } from '../_shared/lib.ts';
+import { cors, db, isAllowedOrigin, json, OWNER, rateLimited, sendMail, serve } from '../_shared/lib.ts';
 
 const TYPES: Record<string, string> = { 'Pizza pop-up inquiry': 'pizza_popup', 'Special event inquiry': 'special_event' };
-const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const EMAIL_RE = /^[^@\s<>,;"]+@[^@\s<>,;"]+\.[^@\s<>,;"]+$/;
+const MAX_BODY = 20000;
+// Anyone can type any address into a form, so links aren't repeated back in the confirmation email.
+const noLinks = (s: string) => s.replace(/(?:https?:\/\/|www\.)\S+|(?<![@\w.-])[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|io|co|info|xyz|ru|ly|me|app)\b\S*/gi, '[link removed]');
+
+// Passes when Turnstile isn't configured yet, so the forms keep working until both keys are set.
+async function human(token: unknown) {
+  const secret = Deno.env.get('TURNSTILE_SECRET_KEY');
+  if (!secret || !Deno.env.get('TURNSTILE_SITE_KEY')) return true;
+  if (typeof token !== 'string' || !token || token.length > 2048) return false;
+  const res = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({ secret, response: token })
+  });
+  return (await res.json()).success === true;
+}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const str = (v: unknown, n: number) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, n) : null);
 
@@ -11,16 +26,31 @@ serve(async req => {
   if (!isAllowedOrigin(req.headers.get('origin'))) return json({ ok: false }, 403);
 
   let d: Record<string, unknown>;
-  try { d = await req.json(); } catch { return json({ ok: false }, 400); }
+  try {
+    const body = await req.text();
+    if (body.length > MAX_BODY) return json({ ok: false }, 413);
+    d = JSON.parse(body);
+  } catch { return json({ ok: false }, 400); }
+  if (!d || typeof d !== 'object') return json({ ok: false }, 400);
+  // The hidden "nickname" field is only ever filled in by bots; tell them it worked and do nothing.
+  if (d.nickname) return json({ ok: true });
   const email = str(d.email, 254);
   if (!email || !EMAIL_RE.test(email)) return json({ ok: false, error: 'Invalid email' }, 400);
 
   const supabase = db();
   try {
+    if (!(await human(d['cf-turnstile-response']))) return json({ ok: false, error: 'Verification failed' }, 403);
+    if (await rateLimited(req, 'submit', 8, 3600) || await rateLimited(req, 'submit-email', 5, 86400, email.toLowerCase())) {
+      return json({ ok: false, error: 'Too many tries' }, 429);
+    }
+
     if (d.type === 'Mailing list signup') {
-      const { error } = await supabase.from('subscribers')
-        .upsert({ email: email.toLowerCase() }, { onConflict: 'email', ignoreDuplicates: true });
+      const { data: added, error } = await supabase.from('subscribers')
+        .upsert({ email: email.toLowerCase() }, { onConflict: 'email', ignoreDuplicates: true })
+        .select('email');
       if (error) throw error;
+      // Signing up again must not send another email, or the form could be used to flood an inbox.
+      if (!added?.length) return json({ ok: true });
       await sendMail({
         to: email,
         replyTo: OWNER,
@@ -43,7 +73,7 @@ serve(async req => {
     }
 
     const type = TYPES[d.type as string];
-    const name = str(d.name, 200);
+    const name = str(d.name, 200)?.replace(/\s+/g, ' ');
     if (!type || !name) return json({ ok: false }, 400);
     if (d.submissionId !== undefined && (typeof d.submissionId !== 'string' || !UUID_RE.test(d.submissionId))) {
       return json({ ok: false, error: 'Invalid submission' }, 400);
@@ -104,7 +134,7 @@ serve(async req => {
     const prettyDate = row.event_date
       ? new Date(row.event_date + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' })
       : null;
-    const first = name.split(' ')[0];
+    const first = noLinks(name).split(' ')[0];
     await sendMail({
       to: email,
       replyTo: OWNER,
@@ -118,10 +148,10 @@ serve(async req => {
         '',
         "Here's a copy of what you sent us:",
         ...(prettyDate ? [`  Event date: ${prettyDate}`] : []),
-        ...(row.event_time ? [`  Event time: ${row.event_time}`] : []),
+        ...(row.event_time ? [`  Event time: ${noLinks(row.event_time)}`] : []),
         ...(row.guests ? [`  Guests: ${row.guests}`] : []),
-        ...(row.phone ? [`  Phone: ${row.phone}`] : []),
-        `  Details: ${row.details}`,
+        ...(row.phone ? [`  Phone: ${noLinks(row.phone)}`] : []),
+        `  Details: ${noLinks(row.details!)}`,
         '',
         'This is not a booking yet. We will confirm the date and details with you directly.',
         'Need to add or change something? Just reply to this email or call (707) 321-1778.',

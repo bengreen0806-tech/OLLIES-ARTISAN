@@ -197,6 +197,8 @@ drawer.querySelector('.cart-lines').addEventListener('click', e => {
 
 drawer.querySelector('.cart-clear').addEventListener('click', () => { cart = []; save(); });
 
+// An unchanged order keeps its id, so a double click or retry can't create a second checkout.
+let attempt;
 drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
   const status = drawer.querySelector('.cart-status');
   const q = s => drawer.querySelector(s).value.trim();
@@ -209,20 +211,23 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
   e.target.disabled = true;
   status.textContent = 'Taking you to secure checkout…';
   try {
+    const order = {
+      lines: cart.map(({ id, qty }) => ({ id, qty })),
+      pickup: slot?.date,
+      type: slot?.type,
+      ...(delivery ? { address: { street: q('.cart-street'), city: q('.cart-city'), zip: q('.cart-zip') }, billing: q('.cart-billing') } : {}),
+      returnUrl: location.href
+    };
+    const same = JSON.stringify(order);
+    if (attempt?.order !== same) attempt = { order: same, id: crypto.randomUUID() };
     const res = await fetch(`${API}/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        lines: cart.map(({ id, qty }) => ({ id, qty })),
-        pickup: slot?.date,
-        type: slot?.type,
-        ...(delivery ? { address: { street: q('.cart-street'), city: q('.cart-city'), zip: q('.cart-zip') }, billing: q('.cart-billing') } : {}),
-        returnUrl: location.href
-      })
+      body: JSON.stringify({ ...order, requestId: attempt.id })
     });
     const data = await res.json();
     if (data.closed) { closed = true; status.textContent = ''; e.target.disabled = false; renderCart(); showClosed(); return; }
-    if (!data.ok) throw new Error(data.error || 'checkout');
+    if (!data.ok) { attempt = undefined; throw new Error(data.error || 'checkout'); }
     location.href = data.url;
   } catch (err) {
     status.textContent = err.message && err.message !== 'checkout' && !/fetch|Failed|Load/i.test(err.message)
@@ -235,13 +240,19 @@ drawer.querySelector('.cart-checkout').addEventListener('click', async e => {
 // Square serves multi-megabyte originals, so on Vercel they go through its image resizer (falling back to the original).
 const LOCAL = /^(localhost|127\.)/.test(location.hostname);
 const shrink = u => LOCAL ? u : `/_vercel/image?url=${encodeURIComponent(u)}&w=640&q=75`;
+document.addEventListener('error', e => {
+  const img = e.target;
+  if (img.tagName !== 'IMG' || !img.dataset.full) return;
+  img.src = img.dataset.full;
+  delete img.dataset.full;
+}, true);
 
 function card(item) {
   const options = item.variations;
   const multi = options.length > 1;
   const first = options.find(v => !v.soldOut) ?? options[0];
   const img = item.image
-    ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(item.image)}'">`
+    ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-full="${esc(item.image)}">`
     : '<div class="ph" aria-hidden="true"></div>';
   return `<article class="product reveal in">${img}<div class="body">
     <div class="row"><h3>${esc(item.name)}</h3><span class="price">${multi ? 'From ' : ''}${money(Math.min(...options.map(v => v.price)))}</span></div>
@@ -255,7 +266,7 @@ function card(item) {
 // In-person-only items from the Square "Market Preview" category: no cart or category headings.
 function previewCard(item) {
   const img = item.image
-    ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${esc(item.image)}'">`
+    ? `<img src="${esc(shrink(item.image))}" alt="${esc(item.name)}" loading="lazy" decoding="async" data-full="${esc(item.image)}">`
     : '<div class="ph" aria-hidden="true"></div>';
   const price = item.price == null ? '' : `<span class="price">${item.from ? 'From ' : ''}${money(item.price)}</span>`;
   return `<article class="product reveal in">${img}<div class="body"><div class="row"><h3>${esc(item.name)}</h3>${price}</div>${item.description ? `<p>${esc(item.description)}</p>` : ''}</div></article>`;

@@ -32,6 +32,23 @@ export const json = (body: unknown, status = 200) =>
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are injected automatically in Edge Functions.
 export const db = () => createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
 
+// True when this visitor (or the given key) has gone over `max` requests in the window. Lets requests
+// through if the limiter can't be reached, so forms keep working before its migration has been run.
+export async function rateLimited(req: Request, bucket: string, max: number, seconds: number, who?: string) {
+  try {
+    const visitor = who ?? req.headers.get('cf-connecting-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
+    // Only a hash is stored, never the address itself.
+    const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(visitor)));
+    const key = `${bucket}:${Array.from(hash, b => b.toString(16).padStart(2, '0')).join('')}`;
+    const { data, error } = await db().rpc('hit_rate_limit', { p_key: key, p_max: max, p_window_seconds: seconds });
+    if (error) throw error;
+    return data === false;
+  } catch (err) {
+    console.error('Rate limit unavailable', err);
+    return false;
+  }
+}
+
 // idempotencyKey makes Resend ignore a repeat send of the same message (e.g. a retried webhook).
 export async function sendMail(m: { to: string; subject: string; text: string; replyTo?: string; idempotencyKey?: string }) {
   const res = await fetch('https://api.resend.com/emails', {

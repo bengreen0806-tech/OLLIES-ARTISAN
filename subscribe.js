@@ -61,7 +61,7 @@ if (form) {
       const data = await (await fetch(API)).json();
       if (!data.ok || !data.plans.length) throw new Error('no plans');
       plans = data.plans.sort((a, b) => ORDER.indexOf(a.frequency) - ORDER.indexOf(b.frequency));
-      freq.innerHTML = plans.map(p => `<option value="${p.frequency}">${LABELS[p.frequency]}</option>`).join('');
+      freq.innerHTML = plans.map(p => `<option value="${esc(p.frequency)}">${esc(LABELS[p.frequency])}</option>`).join('');
       freq.disabled = false;
       showItems();
     } catch {
@@ -70,6 +70,8 @@ if (form) {
     }
   })();
 
+  // An unchanged signup keeps its id, so a double click or retry can't create a second checkout.
+  let attempt;
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!open) return;
@@ -82,19 +84,22 @@ if (form) {
     button.disabled = true;
     status.textContent = 'Taking you to secure checkout…';
     try {
+      const signup = {
+        frequency: freq.value,
+        fulfillment: how.value,
+        lines: lines(),
+        ...(delivery ? { address: { street: val('street'), city: val('city'), zip: val('zip') }, billing: val('billing') } : {}),
+        returnUrl: location.href
+      };
+      const same = JSON.stringify(signup);
+      if (attempt?.signup !== same) attempt = { signup: same, id: crypto.randomUUID() };
       const res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          frequency: freq.value,
-          fulfillment: how.value,
-          lines: lines(),
-          ...(delivery ? { address: { street: val('street'), city: val('city'), zip: val('zip') }, billing: val('billing') } : {}),
-          returnUrl: location.href
-        })
+        body: JSON.stringify({ ...signup, requestId: attempt.id })
       });
       const data = await res.json();
-      if (!data.ok) throw new Error(data.error || 'subscribe');
+      if (!data.ok) { attempt = undefined; throw new Error(data.error || 'subscribe'); }
       location.href = data.url;
     } catch (err) {
       status.textContent = err.message && err.message !== 'subscribe' && !/fetch|Failed|Load/i.test(err.message)

@@ -12,8 +12,9 @@
     try {
       const res = await fetch('https://ypkavtswovnqmermrkzk.supabase.co/functions/v1/catalog?status', { cache: 'no-store', signal: AbortSignal.timeout(10000) });
       const data = await res.json();
-      if (!data.ok || data.ordering !== true || !data.schedule?.length) return { ...paused, message: String(data.message || '') };
-      return { open: true, message: '', schedule: data.schedule };
+      const extra = { message: String(data.message || ''), turnstile: data.turnstile };
+      if (!data.ok || data.ordering !== true || !data.schedule?.length) return { ...paused, ...extra };
+      return { open: true, message: '', schedule: data.schedule, turnstile: data.turnstile };
     } catch {
       return paused;
     }

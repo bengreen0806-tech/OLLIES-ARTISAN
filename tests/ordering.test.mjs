@@ -9,6 +9,8 @@ const mockLib = `
   export const cors = {};
   export const json = (body, status = 200) => Response.json(body, { status });
   export const serve = handler => { globalThis.testHandler = handler; };
+  export const isAllowedOrigin = origin => origin === 'https://example.test';
+  export const rateLimited = async () => false;
 `;
 const mockSquare = `
   export const LOCATION_ID = () => 'loc';
@@ -16,7 +18,7 @@ const mockSquare = `
 `;
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    const mock = { '../_shared/lib.ts': mockLib, '../_shared/square.ts': mockSquare }[specifier];
+    const mock = { '../_shared/lib.ts': mockLib, '../_shared/square.ts': mockSquare, './square.ts': mockSquare }[specifier];
     return mock ? { url: `data:text/javascript,${encodeURIComponent(mock)}`, shortCircuit: true } : nextResolve(specifier, context);
   }
 });
@@ -45,7 +47,14 @@ beforeEach(() => {
   calls.length = 0;
   dates(future);
   respond = path => {
-    if (path === '/v2/catalog/batch-retrieve') return { objects: [{ id: 'V1', item_variation_data: { price_money: { amount: 900 } } }] };
+    if (path.startsWith('/v2/catalog/list?')) return { objects: [
+      { type: 'CATEGORY', id: 'C1', category_data: { name: 'Website Shop' } },
+      { type: 'ITEM', id: 'I1', item_data: { categories: [{ id: 'C1' }], variations: [
+        { id: 'V1', item_variation_data: { price_money: { amount: 900 }, track_inventory: true } }
+      ] } },
+      { type: 'ITEM', id: 'I2', item_data: { variations: [{ id: 'HIDDEN', item_variation_data: { price_money: { amount: 900 } } }] } }
+    ] };
+    if (path === '/v2/inventory/counts/batch-retrieve') return { counts: [{ catalog_object_id: 'V1', quantity: '5' }] };
     if (path === '/v2/online-checkout/payment-links') return { payment_link: { url: 'https://square.test/pay' } };
     throw new Error(`Unexpected Square request ${path}`);
   };
@@ -68,6 +77,23 @@ test('open with a future date takes orders for listed dates only', async () => {
   assert.deepEqual(await res.json(), { ok: true, url: 'https://square.test/pay' });
   assert.equal((await post(checkout, order('2099-01-11'))).status, 400);
   assert.equal((await post(checkout, { ...order(), type: 'delivery' })).status, 400);
+});
+
+test('checkout only sells shop items in stock, totalled across repeated lines', async () => {
+  env.ORDERING = 'open';
+  for (const lines of [[{ id: 'HIDDEN', qty: 1 }], [{ id: 'V1', qty: 6 }], [{ id: 'V1', qty: 3 }, { id: 'V1', qty: 3 }], [null]]) {
+    assert.equal((await post(checkout, { ...order(), lines })).status, 400);
+  }
+  assert.equal(calls.some(c => c.path === '/v2/online-checkout/payment-links'), false);
+});
+
+test('checkout returns customers only to our site and reuses the request id', async () => {
+  env.ORDERING = 'open';
+  const requestId = '11111111-1111-4111-8111-111111111111';
+  await post(checkout, { ...order(), requestId, returnUrl: 'https://attacker.test/x' });
+  const { body } = calls.find(c => c.path === '/v2/online-checkout/payment-links').init;
+  assert.equal(body.idempotency_key, requestId);
+  assert.equal(body.checkout_options.redirect_url, 'https://www.olliespizzabakingco.com/preorder.html?order=thanks');
 });
 
 test('open with only expired dates behaves as paused', async () => {

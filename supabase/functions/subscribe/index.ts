@@ -1,11 +1,11 @@
-import { cors, json, serve } from '../_shared/lib.ts';
+import { cors, isAllowedOrigin, json, rateLimited, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { MIN_ORDER, SUBSCRIPTION_MAX_MILES, buyerAddress, deliveryDistance, readAddress, text } from '../_shared/delivery.ts';
 import { orderingState } from '../_shared/schedule.ts';
 
 // Bread subscription on Square subscription plans (relative pricing: the price is the sum of the chosen items).
 // GET  -> { plans: [{ frequency, items: [{ id, name, price, image }] }] } for the page.
-// POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], address?, billing?, returnUrl } -> { url }
+// POST { frequency, fulfillment: 'market' | 'delivery', lines: [{ id, qty }], address?, billing?, returnUrl, requestId? } -> { url }
 //   for Square-hosted checkout. Delivery needs an address inside the delivery area.
 // Only items attached to the plan in Square can be ordered; prices always come from Square.
 // SUBSCRIPTION_PLANS names the active plans, default "Weekly Sub,Every Other Week,Monthly Sub".
@@ -71,9 +71,13 @@ serve(async req => {
     const lines = Array.isArray(d?.lines) ? d.lines : [];
     if (!plan || !['market', 'delivery'].includes(d?.fulfillment) || !lines.length || lines.length > 20) return json({ ok: false, error: 'Invalid choice' }, 400);
     const allowed = new Set(plan.items.map(i => i.id));
+    const wanted = new Map<string, number>();
     for (const l of lines) {
-      if (!allowed.has(l.id) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 10) return json({ ok: false, error: 'Invalid item' }, 400);
+      if (!allowed.has(l?.id) || !Number.isInteger(l.qty) || l.qty < 1) return json({ ok: false, error: 'Invalid item' }, 400);
+      wanted.set(l.id, (wanted.get(l.id) ?? 0) + l.qty);
     }
+    if ([...wanted.values()].some(qty => qty > 10)) return json({ ok: false, error: 'Invalid item' }, 400);
+    if (await rateLimited(req, 'subscribe', 20, 600)) return json({ ok: false, error: 'Too many tries. Please wait a few minutes.' }, 429);
     const delivery = d.fulfillment === 'delivery';
     const prices = new Map(plan.items.map(i => [i.id, i.price]));
     const subtotal = lines.reduce((s: number, l: { id: string; qty: number }) => s + prices.get(l.id)! * l.qty, 0);
@@ -86,8 +90,12 @@ serve(async req => {
       if (typeof away === 'string') return json({ ok: false, error: away }, 400);
     }
 
-    let redirect: string | undefined;
-    try { redirect = new URL(String(d.returnUrl)).origin + '/bread-subscription.html?subscribed=thanks'; } catch { /* no redirect */ }
+    let origin = 'https://www.olliespizzabakingco.com';
+    try {
+      const asked = new URL(String(d.returnUrl)).origin;
+      if (isAllowedOrigin(asked)) origin = asked;
+    } catch { /* keep the live site */ }
+    const redirect = origin + '/bread-subscription.html?subscribed=thanks';
 
     const metadata: Record<string, string> = { fulfillment: d.fulfillment };
     if (address) {
@@ -100,7 +108,7 @@ serve(async req => {
     const data = await square('/v2/online-checkout/payment-links', {
       method: 'POST',
       body: {
-        idempotency_key: crypto.randomUUID(),
+        idempotency_key: /^[0-9a-f-]{36}$/i.test(String(d.requestId)) ? d.requestId : crypto.randomUUID(),
         order: {
           location_id: LOCATION_ID(),
           line_items: lines.map((l: { id: string; qty: number }) => ({ catalog_object_id: l.id, quantity: String(l.qty) })),

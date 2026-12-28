@@ -1,0 +1,8 @@
+# Not part of the website: keep Vercel from serving these. Supabase functions deploy separately.
+supabase/
+tests/
+.specstory/
+.vscode/
+env.example
+.env*
+*.md

@@ -1,15 +1,16 @@
-import { cors, json, serve } from '../_shared/lib.ts';
+import { cors, isAllowedOrigin, json, rateLimited, serve } from '../_shared/lib.ts';
 import { LOCATION_ID, square } from '../_shared/square.ts';
 import { orderingState } from '../_shared/schedule.ts';
+import { inCategory, listCatalog, maxQuantity, shopCategory, stockCounts } from '../_shared/shop.ts';
 import {
   EXTRA_FEE, EXTRA_FEE_MILES, FAR_FEE, FAR_FREE_OVER, FAR_MILES, MIN_ORDER, SMALL_ORDER_FEE, SMALL_ORDER_LIMIT,
   buyerAddress, deliveryDistance, readAddress, text
 } from '../_shared/delivery.ts';
 
-// POST { lines: [{ id, qty }], pickup: 'YYYY-MM-DD', type?, address?: { street, city, zip }, billing?: string, returnUrl }
+// POST { lines: [{ id, qty }], pickup: 'YYYY-MM-DD', type?, address?: { street, city, zip }, billing?: string, returnUrl, requestId? }
 //   -> { url } for Square-hosted checkout.
 // Ordering must be open and the date listed and before its cutoff; the listed type decides market pick-up vs delivery.
-// Prices always come from Square via the variation id, never from the browser.
+// Only shop items in stock can be ordered; prices always come from Square, never from the browser.
 serve(async req => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return json({ ok: false }, 405);
@@ -20,9 +21,13 @@ serve(async req => {
   const lines = Array.isArray(d?.lines) ? d.lines : [];
   const pickup = String(d?.pickup ?? '');
   if (!lines.length || lines.length > 40) return json({ ok: false, error: 'Empty cart' }, 400);
+  // Totalled per item, so repeating a line can't get around the limits.
+  const wanted = new Map<string, number>();
   for (const l of lines) {
-    if (typeof l.id !== 'string' || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 20) return json({ ok: false }, 400);
+    if (typeof l?.id !== 'string' || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 20) return json({ ok: false }, 400);
+    wanted.set(l.id, (wanted.get(l.id) ?? 0) + l.qty);
   }
+  if ([...wanted.values()].some(qty => qty > 20)) return json({ ok: false, error: 'The most you can order of one item is 20.' }, 400);
 
   const slot = state.schedule.find(s => s.date === pickup && (!d.type || s.type === d.type));
   if (!slot) return json({ ok: false, error: 'Orders for that date are closed. Please choose another date.' }, 400);
@@ -31,15 +36,27 @@ serve(async req => {
   const address = delivery ? readAddress(d.address) : null;
   if (typeof address === 'string') return json({ ok: false, error: address }, 400);
 
-  let redirect: string | undefined;
-  try { redirect = new URL(String(d.returnUrl)).origin + '/preorder.html?order=thanks'; } catch { /* no redirect */ }
+  if (await rateLimited(req, 'checkout', 20, 600)) return json({ ok: false, error: 'Too many tries. Please wait a few minutes.' }, 429);
+
+  // Square sends the customer here after paying, so only our own site is accepted.
+  let origin = 'https://www.olliespizzabakingco.com';
+  try {
+    const asked = new URL(String(d.returnUrl)).origin;
+    if (isAllowedOrigin(asked)) origin = asked;
+  } catch { /* keep the live site */ }
+  const redirect = origin + '/preorder.html?order=thanks';
   const label = `${delivery ? 'Delivery' : 'Market pick-up'} ${pickup}`;
 
   try {
-    const ids = [...new Set<string>(lines.map((l: { id: string }) => l.id))];
-    const found = await square('/v2/catalog/batch-retrieve', { method: 'POST', body: { object_ids: ids } });
-    const prices = new Map<string, number>((found.objects ?? []).map((o: any) => [o.id, Number(o.item_variation_data?.price_money?.amount ?? 0)]));
+    const ids = [...wanted.keys()];
+    const shop = inCategory(await listCatalog(), shopCategory()).items;
+    const variations = new Map<string, any>(shop.flatMap(i => i.item_data.variations ?? []).map((v: any) => [v.id, v]));
+    const prices = new Map<string, number>(ids.map(id => [id, Number(variations.get(id)?.item_variation_data?.price_money?.amount ?? 0)]));
     if (ids.some(id => !prices.get(id))) return json({ ok: false, error: 'Item unavailable' }, 400);
+    const stock = await stockCounts(ids);
+    if (ids.some(id => wanted.get(id)! > maxQuantity(variations.get(id), stock))) {
+      return json({ ok: false, error: 'Sorry, we don’t have that many left. Please refresh the page and check your cart.' }, 400);
+    }
     const subtotal = lines.reduce((s: number, l: { id: string; qty: number }) => s + prices.get(l.id)! * l.qty, 0);
     if (delivery && subtotal < MIN_ORDER) return json({ ok: false, error: 'The minimum delivery order is $15.00.' }, 400);
 
@@ -69,7 +86,8 @@ serve(async req => {
     const data = await square('/v2/online-checkout/payment-links', {
       method: 'POST',
       body: {
-        idempotency_key: crypto.randomUUID(),
+        // The browser repeats its id on a double click or retry, so Square returns the same checkout.
+        idempotency_key: /^[0-9a-f-]{36}$/i.test(String(d.requestId)) ? d.requestId : crypto.randomUUID(),
         order: {
           location_id: LOCATION_ID(),
           line_items: lines.map((l: { id: string; qty: number }) => ({ catalog_object_id: l.id, quantity: String(l.qty) })),

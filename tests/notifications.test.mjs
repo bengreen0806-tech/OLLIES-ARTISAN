@@ -23,6 +23,7 @@ const mockLib = `
   export const isAllowedOrigin = origin => origin === 'https://example.test';
   export const db = () => globalThis.testDb();
   export const sendMail = message => globalThis.testSendMail(message);
+  export const rateLimited = async () => globalThis.testLimited === true;
 `;
 const mockSquare = `
   export const square = async path => {
@@ -318,6 +319,27 @@ test('invalid inquiries and requests from other browser origins are not emailed'
   assert.equal((await submit({ ...inquiry('Pizza pop-up inquiry'), message: '' })).status, 400);
   assert.equal(state.inquiries.size, 0);
   assert.equal(state.messages.length, 0);
+});
+
+test('bot, rate-limited and unverified inquiries send nothing', async () => {
+  const data = inquiry('Special event inquiry');
+  assert.equal((await submit({ ...data, nickname: 'bot' })).status, 200);
+  globalThis.testLimited = true;
+  assert.equal((await submit(data)).status, 429);
+  globalThis.testLimited = false;
+  const get = Deno.env.get;
+  Deno.env.get = key => key.startsWith('TURNSTILE_') ? 'test' : get(key);
+  assert.equal((await submit(data)).status, 403);
+  Deno.env.get = get;
+  assert.equal(state.messages.length, 0);
+  assert.equal(state.inquiries.size, 0);
+});
+
+test('links are not repeated back to the address typed into the form', async () => {
+  await submit({ ...inquiry('Special event inquiry'), message: 'Pay at https://bad.example/x or evil.com/pay today' });
+  const reply = state.messages.find(m => m.to === 'buyer@example.test').text;
+  assert.doesNotMatch(reply, /bad\.example|evil\.com/);
+  assert.match(reply, /link removed/);
 });
 
 test('older site forms without an inquiry ID remain compatible', async () => {
