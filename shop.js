@@ -274,12 +274,15 @@ async function init() {
   closed = !status.open;
   pauseMessage = status.message;
   if (closed) showClosed();
+  const unavailable = host => {
+    host.innerHTML = '<p class="group-sub">We can&rsquo;t show our items right now. Please call <a href="tel:+17073211778" style="text-decoration:underline">(707) 321-1778</a>.</p>';
+  };
   try {
-    const res = await fetch(`${API}/catalog`);
+    const res = await fetch(`${API}/catalog`, { signal: AbortSignal.timeout(15000) });
     const { ok, items, preview } = await res.json();
-    if (!ok) return;
+    if (!ok) return hosts.forEach(unavailable);
     renderPreview(preview);
-    if (!items.length) return;
+    if (!items.length) return hosts.forEach(unavailable);
     setSchedule(status.schedule);
     items.forEach(i => i.variations.forEach(v => lookup.set(v.id, {
       name: i.variations.length > 1 ? `${i.name} (${v.name})` : i.name,
@@ -290,8 +293,10 @@ async function init() {
     hosts.forEach(host => {
       const wanted = (host.dataset.shop || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
       const shown = wanted.length ? items.filter(i => wanted.includes(i.category.toLowerCase())) : items;
-      if (!shown.length) return;
+      if (!shown.length) return unavailable(host);
       host.innerHTML = `<div class="products">${shown.map(card).join('')}</div>`;
+      // Keep heading levels in order where no section heading comes before the items.
+      if (!host.closest('section').querySelector('h2')) host.querySelectorAll('h3').forEach(h => h.setAttribute('aria-level', '2'));
       host.addEventListener('click', e => {
         const btn = e.target.closest('.add');
         if (!btn) return;
@@ -302,6 +307,7 @@ async function init() {
     renderCart();
   } catch (err) {
     console.error(err);
+    hosts.forEach(unavailable);
   }
 }
 

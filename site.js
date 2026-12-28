@@ -1,4 +1,10 @@
 (function () {
+  // Screen reader structure, set here so the pages keep their styling.
+  document.querySelectorAll('footer h4, .info-strip h3').forEach(h => h.setAttribute('aria-level', '2'));
+  const announce = document.querySelector('.announce');
+  announce?.setAttribute('role', 'region');
+  announce?.setAttribute('aria-label', 'Announcement');
+
   // Whether online ordering is open. Pages are written in their paused wording and only switch to the
   // pre-order wording (data-open) once the server confirms it; any failure to check leaves them paused.
   window.orderingStatus = (async () => {

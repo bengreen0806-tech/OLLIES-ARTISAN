@@ -23,7 +23,6 @@
     btn.setAttribute('aria-expanded', 'false');
     btn.setAttribute('aria-controls', id);
     const label = select.getAttribute('aria-label') || (select.closest('label')?.firstChild?.textContent || '').trim();
-    if (label) btn.setAttribute('aria-label', label);
     const text = document.createElement('span');
     text.className = 'dd-text';
     btn.append(text);
@@ -57,6 +56,8 @@
     function sync() {
       const sel = select.options[select.selectedIndex];
       text.textContent = sel ? sel.textContent : '';
+      // The spoken name has to include the visible choice, not just the field's label.
+      if (label) btn.setAttribute('aria-label', `${label}: ${text.textContent}`);
       btn.disabled = select.disabled || !select.options.length;
       options().forEach((li, i) => li.setAttribute('aria-selected', i === select.selectedIndex ? 'true' : 'false'));
     }
